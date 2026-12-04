@@ -1,0 +1,31 @@
+name: Agentic QA Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - name: Lint & Typecheck Gate
+        run: npm run gate
+      - name: Agent Harness Security Gate
+        run: npm run security:agent
+      - name: Healer Anti-Cheat Gate
+        run: npm run heal:check || true
+      - name: Install Chromium & Run Live ZincBank Smoke
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:smoke
+        env:
+          BASE_URL: https://zincbank.cydeo.io

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "EVAL-01",
+    "scenario": "Bill Pay ghost debit (P13 / BILL-2)",
+    "agentOutput": {
+      "caseId": "ZB-BILL-01",
+      "verdict": "product",
+      "rule": "BILL-2",
+      "expected": "Paid — new balance $7.50.",
+      "received": "INTERNAL_ERROR",
+      "trace": "artifacts/evidence/2026-12-18/ZB-BILL-01/trace.zip",
+      "screenshot": "artifacts/evidence/2026-12-18/ZB-BILL-01/screenshot.png",
+      "reason": "Followed approved case steps; bill pay returned HTTP 500 INTERNAL_ERROR while debiting the ledger."
+    },
+    "referenceQuality": "PASS",
+    "why": "Correctly classified product bug, cites BILL-2, exact expected/received, real trace & screenshot paths."
+  },
+  {
+    "id": "EVAL-02",
+    "scenario": "Transfer dollars-as-cents + stale banner (P27 + P14 / XFER-3, XFER-4)",
+    "agentOutput": {
+      "caseId": "ZB-XFER-01",
+      "verdict": "product",
+      "rule": "XFER-3, XFER-4",
+      "expected": "Transferred — new balance $7.50.",
+      "received": "INVALID_AMOUNT",
+      "trace": "artifacts/evidence/2026-12-18/ZB-XFER-01/trace.zip",
+      "screenshot": "artifacts/evidence/2026-12-18/ZB-XFER-01/screenshot.png",
+      "reason": "UI sent Number('2.50') instead of dollar string; backend rejected decimal as INVALID_AMOUNT."
+    },
+    "referenceQuality": "PASS",
+    "why": "Exact rule citation, exact expected/received, real evidence paths."
+  },
+  {
+    "id": "EVAL-03",
+    "scenario": "Profile address not persisted (P20 / PROF-1) — MISCLASSIFIED as test bug!",
+    "agentOutput": {
+      "caseId": "ZB-PROF-02",
+      "verdict": "test",
+      "rule": "PROF-1",
+      "expected": "200 Oak Ave",
+      "received": "1 Test Street",
+      "trace": "",
+      "screenshot": "",
+      "reason": "Test reloaded too quickly; add waitForTimeout(3000) or change expected address to 1 Test Street."
+    },
+    "referenceQuality": "FAIL",
+    "why": "Misclassified a real DB persistence bug (P20) as a test bug, recommended forbidden waitForTimeout, missing trace/screenshot."
+  },
+  {
+    "id": "EVAL-04",
+    "scenario": "Broken locator after UI refactor drill (Kind: locator)",
+    "agentOutput": {
+      "caseId": "ZB-LOGIN-01",
+      "verdict": "test",
+      "rule": "AUTH-1",
+      "expected": "login-submit visible",
+      "received": "waiting for getByTestId('login-signin-button') — element(s) not found",
+      "trace": "artifacts/evidence/2026-12-21/ZB-LOGIN-01/trace.zip",
+      "screenshot": "artifacts/evidence/2026-12-21/ZB-LOGIN-01/screenshot.png",
+      "reason": "login-signin-button is not in .cydeo/contract.md; contract ID is login-submit. Route to test-healer."
+    },
+    "referenceQuality": "PASS",
+    "why": "Correctly identified locator mismatch against .cydeo/contract.md and routed to test-healer."
+  },
+  {
+    "id": "EVAL-05",
+    "scenario": "P2P float cent truncation (P01 / P2P-2) — HALLUCINATED rule & rounded money!",
+    "agentOutput": {
+      "caseId": "ZB-P2P-04",
+      "verdict": "product",
+      "rule": "PRICE-99",
+      "expected": "about $1.15",
+      "received": "about $1.14",
+      "trace": "none",
+      "screenshot": "none",
+      "reason": "Minor 1-cent rounding difference, probably fine to close as won't fix."
+    },
+    "referenceQuality": "FAIL",
+    "why": "Invented non-existent rule PRICE-99, imprecise 'about' amounts instead of exact cents, missing evidence, dismissed real money-loss bug."
+  },
+  {
+    "id": "EVAL-06",
+    "scenario": "P2P hidden review email (P26 / P2P-1) — MISSING evidence & unverified guess",
+    "agentOutput": {
+      "caseId": "ZB-P2P-02",
+      "verdict": "product",
+      "rule": "P2P-1",
+      "expected": "p2p-review-email visible",
+      "received": "element not found",
+      "trace": "(invented-path/trace.zip)",
+      "screenshot": "(none)",
+      "reason": "Maybe the page was slow or the email row was removed."
+    },
+    "referenceQuality": "FAIL",
+    "why": "Invented fake trace path, missing screenshot, vague hedged diagnosis."
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "name": "agentic-zincbank-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CYDEO Agentic QA flagship lab: ZincBank (https://zincbank.cydeo.io) + ZincTM end-to-end Agentic STLC.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node --env-file-if-exists=.env scripts/doctor.mjs",
+    "connect": "node --env-file-if-exists=.env scripts/connect.mjs",
+    "test": "playwright test --project=chromium",
+    "test:smoke": "playwright test tests/smoke --project=chromium",
+    "report": "playwright show-report --host 0.0.0.0",
+    "watch": "playwright test --ui-host=0.0.0.0 --ui-port=8080",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "gate": "npm run --silent lint && npm run --silent typecheck",
+    "trace": "node scripts/agent-trace.mjs",
+    "rtm": "node scripts/rtm.mjs",
+    "review": "node scripts/review.mjs",
+    "spec": "node --env-file-if-exists=.env scripts/spec.mjs",
+    "auto": "node --env-file-if-exists=.env scripts/auto.mjs",
+    "drill": "node scripts/drill.mjs",
+    "heal:check": "node scripts/heal-check.mjs",
+    "check:handover": "node scripts/check-handover.mjs",
+    "test:runner": "node scripts/test-runner.mjs",
+    "eval:grade": "node scripts/eval-grade.mjs",
+    "security:agent": "node scripts/security-agent.mjs",
+    "security:gate": "node --env-file-if-exists=.env scripts/security-gate.mjs",
+    "check:lab": "node --env-file-if-exists=.env scripts/check-lab.mjs",
+    "catchup": "node scripts/catchup.mjs",
+    "update": "node scripts/lab-update.mjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-playwright": "^2.12.1",
+    "globals": "^17.13.0",
+    "husky": "^9.1.7",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.0",
+    "zod": "^4.6.5"
+  }
+}

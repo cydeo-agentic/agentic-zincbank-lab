@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+/**
+ * Gate + Run ZincBank Playwright specs.
+ * Usage:
+ *   npm run spec -- login              (gate + run tests/login.spec.ts against cases/login.json)
+ *   npm run spec -- transfers          (gate + run tests/transfers.spec.ts against cases/transfers.json)
+ *   npm run spec -- L06                (gate + run tests/lab/L06/*.spec.ts against pipeline/approvals.json)
+ *   npm run spec                       (gate + run all specs in tests/ except smoke)
+ *
+ * Checks BEFORE Playwright executes a single line:
+ *   1. Safety     imports ONLY '../fixtures' (or '../../fixtures', '../../../fixtures', '@playwright/test'); zero machine access
+ *   2. Contract   every getByTestId / [data-testid^="..."] exists in .cydeo/contract.md
+ *   3. Locators   zero CSS/XPath/getByRole/getByText/getByLabel; zero waitForTimeout, networkidle, page.goto, test.only, blanket skip
+ *   4. Integrity  every approved case has one test with its exact expected values unchanged and every required test ID touched
+ *
+ * Outputs (never overwritten for failures):
+ *   artifacts/status/<target>.json       gate verdict, pass/fail list, NEEDS REVIEW flags
+ *   artifacts/evidence/<runId>/<slug>/   permanent trace.zip, screenshot.png, error-context.md
+ *   artifacts/failures.md                human & agent-readable triage report (Kind: assertion | locator)
+ *   artifacts/runs.log                   append-only JSONL run history
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join, relative } from 'node:path';
+import { P, casesOf, contractCatalog, readAgentJson } from './lib/pipeline.mjs';
+import { OUT_DIR, failureKind, parseSpec, reportTests, specFiles, unsafeReasons } from './lib/specs.mjs';
+
+const ROOT = join(import.meta.dirname, '..');
+const targetArg = process.argv[2] ?? '';
+const areas = existsSync('cases') ? readdirSync('cases').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort() : [];
+
+if (targetArg && !/^[a-zA-Z0-9._-]+$/.test(targetArg)) {
+  console.log(`Refused target "${targetArg}". Pass an area (${areas.join(', ')}), a lab folder (e.g. L06), or omit for all specs.`);
+  process.exit(1);
+}
+
+const isArea = areas.includes(targetArg);
+const label = targetArg || 'all';
+
+let targets;
+if (isArea) {
+  targets = [join('tests', `${targetArg}.spec.ts`)];
+} else if (targetArg && existsSync(join('tests', 'lab', targetArg))) {
+  targets = specFiles(join('tests', 'lab', targetArg));
+} else if (targetArg) {
+  targets = specFiles('tests').filter((f) => f.toLowerCase().includes(targetArg.toLowerCase()));
+} else {
+  targets = specFiles('tests');
+}
+
+mkdirSync(join(OUT_DIR, 'status'), { recursive: true });
+mkdirSync(join(OUT_DIR, 'results'), { recursive: true });
+mkdirSync(join(OUT_DIR, 'history'), { recursive: true });
+
+const statusPath = join(OUT_DIR, 'status', `${label}.json`);
+const status = { area: label, ranAt: new Date().toISOString(), gate: 'fail', problems: [], tests: [], cases: 0, review: [] };
+const save = () => writeFileSync(statusPath, JSON.stringify(status, null, 2) + '\n');
+
+if (!targets.length || (isArea && !existsSync(targets[0]))) {
+  status.problems.push(isArea ? `tests/${targetArg}.spec.ts does not exist yet` : `No specs matched "${label}" in tests/`);
+  save();
+  console.log(`GATE FAIL: ${status.problems[0]}`);
+  process.exit(1);
+}
+
+const catalog = contractCatalog();
+const problems = status.problems;
+const blockHash = {};
+
+function braceBlock(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(open, i + 1);
+  }
+  return text.slice(open);
+}
+
+function checkSpecFile(file, expectedCases = null) {
+  const src = readFileSync(file, 'utf8');
+  const parsed = parseSpec(file);
+
+  // 1. Safety
+  for (const reason of unsafeReasons(parsed)) problems.push(`${file}: ${reason}`);
+
+  // 2. Contract
+  for (const m of src.matchAll(/getByTestId\(\s*(['"`])([^'"`]*?)\1?\s*\)/g)) {
+    const raw = m[2];
+    if (raw.includes('${')) {
+      const prefix = raw.split('${')[0].replace(/-$/, '');
+      if (!catalog.prefixes.has(prefix)) problems.push(`${file}: getByTestId(\`${raw}\`) prefix "${prefix}-{...}" is not in .cydeo/contract.md`);
+    } else if (!catalog.staticIds.has(raw) && ![...catalog.prefixes].some((p) => raw.startsWith(`${p}-`))) {
+      problems.push(`${file}: getByTestId('${raw}') is not in .cydeo/contract.md`);
+    }
+  }
+  if (/getByTestId\(\s*[^'"`\s]/.test(src)) problems.push(`${file}: getByTestId(<variable>): write test IDs as literals so the gate can verify them`);
+  for (const m of src.matchAll(/data-testid\^=\\?["']([a-z0-9-]+?)-?\\?["']/g)) {
+    if (!catalog.prefixes.has(m[1])) problems.push(`${file}: [data-testid^="${m[1]}-"] is not a templated prefix in .cydeo/contract.md`);
+  }
+
+  // 3. Locators, waits, hiders
+  for (const m of src.matchAll(/\.locator\(\s*(['"`])(.*?)\1/g)) {
+    if (!/^\[data-testid\^=/.test(m[2])) problems.push(`${file}: .locator('${m[2]}'): only [data-testid^="prefix-"] row locators are allowed`);
+  }
+  for (const [re, why] of [
+    [/getBy(Role|Text|Label|Placeholder|AltText|Title)\(/, 'getByRole/Text/Label...: select by contract data-testid only'],
+    [/xpath=|css=|page\.\$\$?\(/, 'CSS or XPath selector'],
+    [/waitForTimeout\s*\(/, 'waitForTimeout: use web-first expect() assertions instead'],
+    [/networkidle/, 'networkidle'],
+    [/page\.goto\(/, 'page.goto: navigate with open(page, path) from fixtures so React finishes hydrating'],
+    [/\btest\.only\b|\bdescribe\.only\b/, 'test.only'],
+    [/\btest\.skip\(\s*['"`]/, 'blanket test.skip'],
+  ]) if (re.test(src)) problems.push(`${file}: uses ${why}`);
+  for (const h of parsed.hiders) problems.push(`${file}:${h.line}: ${h.call} hides failures`);
+  for (const w of parsed.waits) problems.push(`${file}:${w.line}: ${w.call} fixed wait`);
+
+  // 4. Case coverage & expected-value immutability (for area backlog runs)
+  if (expectedCases) {
+    status.cases += expectedCases.length;
+    const helpers = {};
+    for (const m of src.matchAll(/(?:async\s+)?function\s+(\w+)\s*\([^)]*\)[^{]*\{/g)) helpers[m[1]] = braceBlock(src, m.index + m[0].length - 1);
+    for (const m of src.matchAll(/const\s+(\w+)\s*=\s*(?:async\s*)?\([^)]*\)\s*(?::[^=]+)?=>\s*/g)) {
+      const after = m.index + m[0].length;
+      helpers[m[1]] = src[after] === '{' ? braceBlock(src, after) : src.slice(after, src.indexOf('\n', after));
+    }
+    const hooks = [...src.matchAll(/test\.beforeEach\(/g)].map((m) => braceBlock(src, src.indexOf('{', m.index))).join('\n');
+    const withHelpers = (body) => {
+      let out = `${body}\n${hooks}`;
+      for (let pass = 0; pass < 3; pass++) {
+        for (const [name, code] of Object.entries(helpers)) if (new RegExp(`\\b${name}\\(`).test(out) && !out.includes(code)) out += `\n${code}`;
+      }
+      return out;
+    };
+
+    const titles = [...src.matchAll(/\btest\(\s*(['"`])(ZB-[A-Z0-9]+-\d+)\b/g)].map((m) => ({ id: m[2], at: m.index }));
+    for (const c of expectedCases) {
+      const hits = titles.filter((t) => t.id === c.id);
+      if (hits.length !== 1) {
+        problems.push(`${c.id}: expected exactly one test whose title starts with "${c.id}", found ${hits.length}`);
+        continue;
+      }
+      const start = hits[0].at;
+      const next = titles.filter((t) => t.at > start).map((t) => t.at).sort((a, b) => a - b)[0] ?? src.length;
+      const whole = src.slice(start, next);
+      const titleEnd = whole.search(/,\s*async\s*\(/);
+      const block = withHelpers(titleEnd > 0 ? whole.slice(titleEnd) : whole);
+      blockHash[c.id] = createHash('sha256').update(block).digest('hex').slice(0, 12);
+      for (const id of c.testIds ?? []) {
+        const prefix = id.includes('{') ? id.split('{')[0].replace(/-$/, '') : null;
+        const used = prefix ? block.includes(`${prefix}-`) : block.includes(`'${id}'`) || block.includes(`"${id}"`) || block.includes(`\`${id}\``);
+        if (!used) problems.push(`${c.id}: case requires test id "${id}" but the test never touches it (complete every step)`);
+      }
+      for (const e of c.expected ?? []) {
+        if (e.value === null || e.value === undefined) continue;
+        if (!['toHaveText', 'toContainText', 'toHaveValue', 'toHaveCount', 'toContain'].includes(e.assert)) continue;
+        const v = String(e.value);
+        const variants = [v, v.replace(/'/g, "\\'"), v.replace(/"/g, '\\"'), typeof e.value === 'number' ? e.value.toLocaleString('en-US').replace(/,/g, '_') : v];
+        if (!variants.some((x) => block.includes(x))) problems.push(`${c.id}: expected value ${JSON.stringify(v)} missing from test body (never weaken or alter an expected value)`);
+      }
+    }
+    for (const t of titles) if (!expectedCases.some((c) => c.id === t.id)) problems.push(`${t.id}: no such case in cases/${label}.json`);
+  } else {
+    // Pipeline specs: verify test names cite approved cases if pipeline/approvals.json exists
+    const approvals = readAgentJson(P.approvals).data?.decisions ?? [];
+    const approvedIds = new Set(approvals.filter((d) => d.decision === 'approve').map((d) => String(d.id).toUpperCase()));
+    const pCases = new Map(casesOf(readAgentJson(P.cases).data).map((c) => [String(c.id).toUpperCase(), c]));
+    for (const t of parsed.tests) {
+      status.cases++;
+      if (t.caseId && t.caseId.startsWith('TC-') && approvedIds.size && !approvedIds.has(t.caseId)) {
+        problems.push(`${file}: test "${t.title}" cites ${t.caseId} which is not approved in pipeline/approvals.json`);
+      }
+      const key = t.caseId ?? t.title;
+      blockHash[key] = createHash('sha256').update(JSON.stringify(t.assertions)).digest('hex').slice(0, 12);
+      if (t.caseId && pCases.has(t.caseId)) {
+        const expected = pCases.get(t.caseId).expected ?? '';
+        for (const m of expected.match(/\$\d[\d,]*\.\d{2}/g) ?? []) {
+          if (!src.includes(m)) problems.push(`${t.caseId}: expected amount ${m} from approved case is missing from ${file}`);
+        }
+      }
+    }
+  }
+}
+
+for (const f of targets) {
+  const areaMatch = areas.find((a) => basename(f) === `${a}.spec.ts`);
+  const areaCases = areaMatch ? JSON.parse(readFileSync(join('cases', `${areaMatch}.json`), 'utf8')) : null;
+  checkSpecFile(f, areaCases);
+}
+
+if (problems.length) {
+  save();
+  console.log(`GATE FAIL for ${label} (nothing ran):`);
+  for (const p of problems) console.log(`  - ${p}`);
+  process.exit(1);
+}
+status.gate = 'pass';
+
+// ── Execute Playwright ───────────────────────────────────────────────────────
+const resultJson = join(OUT_DIR, 'results', `${label}.json`);
+const env = {
+  ...process.env,
+  PLAYWRIGHT_JSON_OUTPUT_NAME: resultJson,
+  PLAYWRIGHT_HTML_OPEN: 'never',
+  PW_TEST_HTML_REPORT_OPEN: 'never',
+};
+const realHome = (process.env.HOME ?? '').replace(/[\\/]\.cydeo[\\/]qwen-home[\\/]?$/, '');
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH && realHome && realHome !== process.env.HOME) {
+  const cache = process.platform === 'darwin' ? join(realHome, 'Library', 'Caches', 'ms-playwright') : join(realHome, '.cache', 'ms-playwright');
+  if (existsSync(cache)) env.PLAYWRIGHT_BROWSERS_PATH = cache;
+}
+
+const runId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+const r = spawnSync('npx', ['playwright', 'test', '--project=chromium', ...targets, '--reporter=list,json,html', `--output=${OUT_DIR}/test-results/${label}`],
+  { cwd: ROOT, env, stdio: ['ignore', 'inherit', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
+
+if (existsSync(resultJson)) copyFileSync(resultJson, join(OUT_DIR, 'last-results.json'));
+
+const tests = reportTests(resultJson);
+const failed = tests.filter((t) => !['passed', 'skipped'].includes(t.status));
+const lines = [`# ZincBank run ${runId} (${label})`, '', `${tests.length} test(s): ${tests.length - failed.length} passed, ${failed.length} failed. Files: ${targets.map((f) => relative(ROOT, f)).join(', ')}`, ''];
+
+const histPath = join(OUT_DIR, 'history', `${label}.json`);
+const hist = existsSync(histPath) ? JSON.parse(readFileSync(histPath, 'utf8')) : {};
+const logTests = [];
+
+for (const t of tests) {
+  const id = t.title.match(/\b(?:ZB-[A-Z0-9]+-\d+|TC-\d+)\b/i)?.[0]?.toUpperCase() ?? t.title;
+  const k = t.status === 'passed' ? { kind: 'passed' } : failureKind(t.error);
+  const entry = {
+    id, title: t.title, file: t.file, status: t.status, kind: k.kind,
+    expected: k.expected ?? null, received: k.received ?? null,
+    error: t.status === 'passed' ? undefined : t.error.split('\n').filter((l) => /Expected|Received|Error|timeout|waiting for/i.test(l)).slice(0, 4).join(' | '),
+    evidence: {},
+  };
+
+  if (t.status !== 'passed' && t.status !== 'skipped') {
+    const slug = t.title.replace(/[^\w-]+/g, '-').replace(/-+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
+    const dir = join(OUT_DIR, 'evidence', runId, slug);
+    mkdirSync(dir, { recursive: true });
+    for (const a of t.attachments) {
+      if (!existsSync(a.path)) continue;
+      const name = a.name === 'trace' ? 'trace.zip' : a.name === 'screenshot' ? 'screenshot.png' : a.name === 'error-context' ? 'error-context.md' : basename(a.path);
+      copyFileSync(a.path, join(dir, name));
+      entry.evidence[a.name === 'error-context' ? 'page' : a.name] = join(dir, name);
+    }
+    lines.push(
+      `## ${t.title}`,
+      '',
+      `- File: ${t.file}:${t.line}`,
+      `- Status: ${t.status} after ${(t.durationMs / 1000).toFixed(1)} s`,
+      `- Kind: **${k.kind}**${k.kind === 'assertion' ? ' (element found; ZincBank returned a different value)' : k.kind === 'locator' ? ' (element not found; likely stale test ID)' : ''}`,
+      ...(k.expected || k.received ? [`- Expected: ${k.expected ?? '(none)'}`, `- Received: ${k.received ?? '(none)'}`] : []),
+      `- Trace: ${entry.evidence.trace ?? '(none)'}   (run \`npm run report\`, click test, open Trace)`,
+      `- Screenshot: ${entry.evidence.screenshot ?? '(none)'}`,
+      `- Page snapshot: ${entry.evidence.page ?? '(none)'}`,
+      '', '```', t.error.split('\n').slice(0, 14).join('\n'), '```', '',
+    );
+  }
+
+  // Anti-cheat NEEDS REVIEW detector: red on a value -> turned green after test code changed
+  const prev = hist[id] ?? [];
+  const valueRed = prev.find((h) => h.status !== 'passed' && /Received/.test(h.error ?? '') && !/element\(s\) not found|Received: hidden/.test(h.error ?? ''));
+  if (t.status === 'passed' && valueRed && blockHash[id] && valueRed.hash !== blockHash[id]) {
+    entry.review = `was red on a value (${valueRed.error}), turned green after test code changed`;
+    status.review.push(id);
+  }
+  hist[id] = [...prev, { at: status.ranAt, status: t.status, hash: blockHash[id] ?? null, error: entry.error ?? '' }].slice(-10);
+
+  status.tests.push(entry);
+  logTests.push(entry);
+}
+
+if (!failed.length) lines.push('Every test passed.', '');
+writeFileSync(histPath, JSON.stringify(hist, null, 2) + '\n');
+writeFileSync(join(OUT_DIR, 'failures.md'), lines.join('\n'));
+appendFileSync(join(OUT_DIR, 'runs.log'), JSON.stringify({ at: new Date().toISOString(), runId, label, exit: r.status, files: targets, tests: logTests }) + '\n');
+save();
+
+const passed = status.tests.filter((t) => t.status === 'passed').length;
+console.log(`\n${label}: ${passed}/${status.tests.length} passed (cases checked: ${status.cases})`);
+for (const t of status.tests.filter((x) => x.status !== 'passed')) console.log(`  RED    ${t.id}: ${t.error ?? 'see artifacts/failures.md'}`);
+for (const t of status.tests.filter((x) => x.review)) console.log(`  REVIEW ${t.id}: ${t.review}`);
+console.log(`Triage summary: ${OUT_DIR}/failures.md`);
+process.exit(r.status === 0 && passed === status.tests.length && status.tests.length > 0 ? 0 : 2);
