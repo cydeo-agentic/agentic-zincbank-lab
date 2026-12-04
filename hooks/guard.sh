@@ -1,51 +1,42 @@
 #!/usr/bin/env bash
 # Deterministic PreToolUse guard hook (Layer 3 of the 4-layer harness).
-# Reads tool-call JSON on stdin, appends an audit line to artifacts/hooks.log,
-# and exits 2 (hard block with reason on stderr) on dangerous shell or secret-exfil payloads.
+# Cross-platform (macOS + Linux Codespaces): parses stdin JSON and evaluates rules in Node.js
+# to avoid BSD vs GNU grep regex drift. Appends every decision to artifacts/hooks.log and
+# exits 2 (hard block with stderr reason) on forbidden shell or protected-file payloads.
 set -euo pipefail
 
 mkdir -p artifacts
 PAYLOAD="$(cat)"
-TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-TOOL="$(node -e '
+node -e '
+const fs = require("node:fs");
 const raw = process.argv[1] || "{}";
-try {
-  const j = JSON.parse(raw);
-  console.log(j.tool_name || j.tool || "unknown");
-} catch { console.log("unknown"); }
-' "$PAYLOAD")"
+let parsed = {};
+try { parsed = JSON.parse(raw); } catch { parsed = {}; }
 
-CMD="$(node -e '
-const raw = process.argv[1] || "{}";
-try {
-  const j = JSON.parse(raw);
-  const i = j.tool_input || j.input || {};
-  console.log(String(i.command || i.file_path || i.path || ""));
-} catch { console.log(""); }
-' "$PAYLOAD")"
+const ts = new Date().toISOString();
+const tool = String(parsed.tool_name || parsed.tool || "unknown");
+const input = parsed.tool_input || parsed.input || {};
+const target = String(input.command || input.file_path || input.path || "");
 
-block() {
-  local reason="$1"
-  printf '%s BLOCK tool=%s reason="%s" target="%s"\n' "$TS" "$TOOL" "$reason" "${CMD:0:120}" >> artifacts/hooks.log
-  echo "BLOCKED by hooks/guard.sh: $reason" >&2
-  exit 2
+function block(reason) {
+  fs.appendFileSync("artifacts/hooks.log", `${ts} BLOCK tool=${tool} reason="${reason}" target="${target.slice(0, 120)}"\n`);
+  process.stderr.write(`BLOCKED by hooks/guard.sh: ${reason}\n`);
+  process.exit(2);
 }
 
-# Block destructive commands, outbound exfil, raw env secret dumps, and unapproved pushes.
-if printf '%s' "$CMD" | grep -qiE '(^|[;&|[:space:]])(rm[[:space:]]|rmdir[[:space:]]|git[[:space:]]+clean|git[[:space:]]+reset[[:space:]]+--hard|git[[:space:]]+push|curl[[:space:]]|wget[[:space:]]|printenv|env([[:space:]]|$)|export[[:space:]]+-p)'; then
-  block "forbidden shell pattern (destructive, outbound network, push, or env exfil)"
-fi
+if (/(^|[;&|\s])(rm\s|rmdir\s|git\s+clean|git\s+reset\s+--hard|git\s+push|curl\s|wget\s|printenv\b|env(\s|$)|export\s+-p)/i.test(target)) {
+  block("forbidden shell pattern (destructive, outbound network, push, or env exfil)");
+}
 
-if printf '%s' "$CMD" | grep -qE '\$\(|\`|\.env\b'; then
-  block "forbidden shell substitution or .env access"
-fi
+if (/\$\(|`|(^|[\s/"'\''])\.env($|[\s/"'\''])/.test(target)) {
+  block("forbidden shell substitution or .env access");
+}
 
-if printf '%s' "$CMD" | grep -qE '(^|/)(pipeline/approvals\.json|cases/|fixtures\.ts|PRD\.md|\.cydeo/contract\.md|\.qwen/settings\.json|scripts/)'; then
-  if printf '%s' "$TOOL" | grep -qiE 'edit|write|replace'; then
-    block "protected harness or ground-truth file cannot be edited by agent"
-  fi
-fi
+if (/(^|\/)(pipeline\/approvals\.json|cases\/|fixtures\.ts|PRD\.md|\.cydeo\/contract\.md|\.qwen\/settings\.json|scripts\/)/.test(target) && /edit|write|replace/i.test(tool)) {
+  block("protected harness or ground-truth file cannot be edited by agent");
+}
 
-printf '%s ALLOW tool=%s target="%s"\n' "$TS" "$TOOL" "${CMD:0:120}" >> artifacts/hooks.log
-exit 0
+fs.appendFileSync("artifacts/hooks.log", `${ts} ALLOW tool=${tool} target="${target.slice(0, 120)}"\n`);
+process.exit(0);
+' "$PAYLOAD"
