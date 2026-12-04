@@ -4,19 +4,19 @@ A real-world **Enterprise Agentic STLC** workspace. You lead a team of AI agents
 
 No local server. No Stripe sandbox. Everything runs against live hosted **ZincBank** and **ZincTM** right from your Codespace.
 
-## Start (5 minutes, once)
+## Start (3 minutes, once — run one command at a time)
 1. Open this repository in a GitHub Codespace and wait for **Setup finished**.
 2. Sign in to CYDEO AI Lab:
    ```bash
    cydeo login
    ```
-3. Save your personal ZincBank login (stored only in gitignored `.env`):
-   ```bash
-   npm run setup
-   ```
-4. Verify every connection is green:
+3. Verify every connection is green (`ZincBank funder login: WARN` is normal until Session 6):
    ```bash
    npm run doctor
+   ```
+4. *(Before Session 6 money-moving specs)* Save your funded ZincBank login (`zinc.<name>.<code>@zinc.test`) into gitignored `.env`:
+   ```bash
+   npm run setup
    ```
 
 Then open [labs/README.md](labs/README.md) (or [labs/S2-STUDENT-SHEET.md](labs/S2-STUDENT-SHEET.md) for Session 2).

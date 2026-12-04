@@ -9,13 +9,9 @@ No local server and no Stripe sandbox needed — ZincBank is live at `https://zi
    ```
    Cmd/Ctrl+click the URL, sign in at `ai.cydeo.com/login` with your Hive email (tick Cloudflare Turnstile if shown), approve, and wait for `Logged in.`
    *(If Qwen shows a VS Code Companion popup, choose `3. No, don't ask again`.)*
-3. Save your personal ZincBank student login (`zinc.<name>.<code>@zinc.test`) to gitignored `.env`:
-   ```bash
-   npm run setup
-   ```
-4. Verify every connection is green:
+3. Verify every connection is green:
    ```bash
    npm run doctor
    npm run check:lab -- L00
    ```
-Every line must say `PASS`.
+Verdict must say `PASS`. *(Note: `ZincBank funder login: WARN` is normal until Session 6 — before S6, run `npm run setup` by itself to save your funded `zinc.<name>.<code>@zinc.test` login into `.env`.)*

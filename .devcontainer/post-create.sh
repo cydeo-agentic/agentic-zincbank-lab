@@ -25,7 +25,7 @@ chmod +x hooks/guard.sh 2>/dev/null || true
 
 echo
 echo "Setup finished! No local server needed — ZincBank is live at https://zincbank.cydeo.io."
-echo "Next steps (one terminal):"
+echo "Next steps (one terminal, run one command at a time):"
 echo "  1. cydeo login         (approve in browser, wait for 'Logged in.')"
-echo "  2. npm run setup       (saves your ZincBank login to gitignored .env)"
-echo "  3. npm run doctor      (every line must say PASS)"
+echo "  2. npm run doctor      (Verdict must say PASS; funder WARN is normal until Session 6)"
+echo "  3. (Before Session 6) npm run setup   (saves your funded ZincBank login to gitignored .env)"

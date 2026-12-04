@@ -4,11 +4,13 @@
 
 **One terminal all class.** Zero local server — ZincBank is live at `https://zincbank.cydeo.io`. Always exit `cydeo` with `/quit` so the runtime flushes your trace.
 
-### First-Time Switch to ZincBank Lab (5 Minutes · 11:00–11:10)
+### First-Time Switch to ZincBank Lab (3 Minutes · 11:00–11:10)
+Run these commands **one at a time**:
 ```bash
 cydeo login        # approve in browser; wait for "Logged in."
-npm run setup      # paste your zinc.<name>.<code>@zinc.test login + password
-npm run doctor     # confirm every line PASS
+```
+```bash
+npm run doctor     # confirm Verdict: PASS (funder login WARN is normal until Session 6)
 npm run check:lab -- L00
 ```
 

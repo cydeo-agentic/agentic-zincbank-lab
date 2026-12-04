@@ -80,21 +80,21 @@ record('ZincBank live', health.status === 200 ? 'PASS' : 'FAIL',
   health.status === 200 ? `${BASE} (${dbState || 'ok'})` : `HTTP ${health.status || 'unreachable'}`,
   `Check network access to ${BASE}.`);
 
-// 6. Student ZincBank funder login in .env (WARN if not configured yet so --brief never crashes on open, FAIL in full doctor)
+// 6. Optional ZincBank funder login in .env (only needed in S6 for funded money-moving specs; WARN so S2-S5 never block)
 const hasFunder = Boolean((env.ZB_FUNDER_EMAIL && env.ZB_FUNDER_PASSWORD) || env.ZB_FUNDERS);
 if (!hasFunder) {
-  record('ZincBank student login', 'FAIL', 'not configured in .env', 'Run: npm run setup');
+  record('ZincBank funder login', 'WARN', 'not set yet (needed in S6 for transfers/billpay/p2p)', 'Before S6, run: npm run setup');
 } else if (env.ZB_FUNDER_EMAIL && env.ZB_FUNDER_PASSWORD) {
   const login = await http(`${BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email: env.ZB_FUNDER_EMAIL, password: env.ZB_FUNDER_PASSWORD }),
   });
-  record('ZincBank student login', login.status === 200 ? 'PASS' : 'FAIL',
+  record('ZincBank funder login', login.status === 200 ? 'PASS' : 'FAIL',
     login.status === 200 ? `${env.ZB_FUNDER_EMAIL} signed in` : `HTTP ${login.status}`,
     'Run: npm run setup');
 } else {
-  record('ZincBank student login', 'PASS', 'ZB_FUNDERS pool configured');
+  record('ZincBank funder login', 'PASS', 'ZB_FUNDERS pool configured');
 }
 
 // 7. Real browser reaches ZincBank /login
