@@ -66,5 +66,6 @@ for (const item of TEMPLATES[step]) {
     }
     writeFileSync('.qwen/settings.json', JSON.stringify(cfg, null, 2) + '\n');
     console.log('Updated .qwen/settings.json (restart cydeo to load changes).');
+    if (item.wireMcp) console.log('Next: run `cydeo mcp approve evidence` before restarting cydeo.');
   }
 }

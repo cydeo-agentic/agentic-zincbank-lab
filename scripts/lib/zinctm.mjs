@@ -46,6 +46,7 @@ export async function zinctmSession() {
   const unwrap = (r) => ({ status: r.status, data: r.json?.ok ? r.json.data : null, error: r.json?.ok === false ? r.json.error : r.error ?? null });
   return {
     ok: true,
+    url: ZINCTM,
     get: async (path) => unwrap(await call(`${ZINCTM}${path}`, { headers: { cookie: jar } })),
     post: async (path, body) => unwrap(await call(`${ZINCTM}${path}`, { method: 'POST', headers: { cookie: jar }, body })),
   };
