@@ -21,6 +21,8 @@ No local server. No Stripe sandbox. Everything runs against live hosted **ZincBa
 
 Then open [labs/README.md](labs/README.md) (or [labs/S2-STUDENT-SHEET.md](labs/S2-STUDENT-SHEET.md) for Session 2).
 
+**Koozy, your lab mentor,** lives in the right side bar of this Codespace. If you don't see it, run `npm run update` and then `npm run koozy` once. Koozy sees your open file, errors, git changes and lab checks, and guides you one step at a time; it never edits your files.
+
 ## The End-to-End Agentic STLC Flow
 
 ```text

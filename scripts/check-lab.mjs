@@ -6,7 +6,7 @@
  * hooks.log, ZincTM API) — never trusts an agent's prose summary.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { agentDefinitions, agentSessions, allSubagentRuns, finalText, isWriteTool, mcpCalls, skillsLoaded } from './lib/agent-trace.mjs';
 import { P, caseProblems, casesOf, contractCatalog, defectsOf, isContractId, jsonIn, prdRules, readAgentJson, verdictsOf } from './lib/pipeline.mjs';
 import { OUT_DIR, parseSpec, specFiles, unsafeReasons } from './lib/specs.mjs';
@@ -232,4 +232,13 @@ console.log(`\nProof check ${lab}${core ? ' (--core)' : ''}\n`);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const failedCount = results.filter((r) => !r.ok).length;
 console.log(`\n${failedCount ? `${failedCount} missing. Fix and re-run.` : 'All proof present.'}\n`);
+// Machine-readable receipt for Koozy (the Codespace mentor): check names and pass/fail only. Never changes the result.
+try {
+  mkdirSync('artifacts/check-lab', { recursive: true });
+  writeFileSync(`artifacts/check-lab/${lab}${core ? '-core' : ''}.json`, JSON.stringify({
+    lab, core, passed: failedCount === 0, total: results.length,
+    failed: results.filter((r) => !r.ok).map((r) => r.name),
+    at: new Date().toISOString(),
+  }, null, 2) + '\n');
+} catch { /* a receipt must never change the check */ }
 process.exit(failedCount ? 1 : 0);

@@ -16,7 +16,7 @@
     "PLAYWRIGHT_MCP_NO_SANDBOX": "true"
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "postAttachCommand": "npm run --silent doctor -- --brief || true",
+  "postAttachCommand": "npm run --silent doctor -- --brief || true; npm run --silent koozy -- --quiet || true",
   "forwardPorts": [8080, 9323],
   "portsAttributes": {
     "8080": { "label": "Playwright UI (npm run watch)", "onAutoForward": "openBrowser" },

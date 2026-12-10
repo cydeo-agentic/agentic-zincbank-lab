@@ -33,6 +33,7 @@
     "check:lab": "node --env-file-if-exists=.env scripts/check-lab.mjs",
     "catchup": "node scripts/catchup.mjs",
     "update": "node scripts/lab-update.mjs",
+    "koozy": "node scripts/koozy-install.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

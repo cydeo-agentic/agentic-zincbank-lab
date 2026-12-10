@@ -2,7 +2,7 @@
 /**
  * Get this week's labs into the Codespace you already have. Run: npm run update
  * First time only (your Codespace is older than this script), paste this one line instead:
- *   git fetch -q https://github.com/cydeo-agentic/agentic-commerce-lab.git main && git show FETCH_HEAD:scripts/lab-update.mjs > /tmp/lab-update.mjs && node /tmp/lab-update.mjs
+ *   git fetch -q https://github.com/cydeo-agentic/agentic-zincbank-lab.git main && git show FETCH_HEAD:scripts/lab-update.mjs > /tmp/lab-update.mjs && node /tmp/lab-update.mjs
  *
  * Your Codespace was made from the template, so it has no `origin` to pull from. This script fetches the public lab
  * repository by URL and brings in only the lab's own files: labs/, scripts/, .qwen/agents/ and zincbank/.
