@@ -80,15 +80,20 @@ function serverClis() {
   return found;
 }
 
+// A Codespace's running VS Code server loads extensions from ~/.vscode-remote/extensions. The server's own CLI
+// (used when `code` is not available, e.g. over ssh) defaults to ~/.vscode-server/extensions, so point it there.
+const REMOTE_EXT_DIR = join(homedir(), '.vscode-remote', 'extensions');
+const dirArgs = (cli) => (cli !== 'code' && existsSync(REMOTE_EXT_DIR) ? ['--extensions-dir', REMOTE_EXT_DIR] : []);
+
 function installed(cli) {
-  const r = spawnSync(cli, ['--list-extensions', '--show-versions'], { encoding: 'utf8', timeout: 60_000 });
+  const r = spawnSync(cli, [...dirArgs(cli), '--list-extensions', '--show-versions'], { encoding: 'utf8', timeout: 60_000 });
   return r.status === 0 && r.stdout.toLowerCase().includes(`${EXT_ID}@${VERSION}`);
 }
 
 function install() {
   for (const cli of ['code', ...serverClis()]) {
     if (installed(cli)) return { ok: true, already: true, cli };
-    const r = spawnSync(cli, ['--install-extension', vsix, '--force'], { encoding: 'utf8', timeout: 120_000 });
+    const r = spawnSync(cli, [...dirArgs(cli), '--install-extension', vsix, '--force'], { encoding: 'utf8', timeout: 120_000 });
     if (r.status === 0) return { ok: true, already: false, cli };
   }
   return { ok: false };
