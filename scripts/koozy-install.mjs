@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const VERSION = '0.1.0';
-const SHA256 = 'f6dd4ffab6c3f2715f668dc9c8cea60b0ace7bfec65f74bbb3436b73db2eb0ef';
+const SHA256 = '745cdaf28ce7416a04d04af8fc1b9032d57ddc737fd8c4d547a8b3bc69435ff1';
 const URL = `https://github.com/cydeo-agentic/agentic-zincbank-lab/releases/download/koozy-v${VERSION}/koozy-mentor-${VERSION}.vsix`;
 const EXT_ID = 'cydeo.koozy-mentor';
 const QUIET = process.argv.includes('--quiet');
