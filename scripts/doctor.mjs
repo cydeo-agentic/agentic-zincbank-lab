@@ -3,7 +3,9 @@
  * Lab readiness check. Run: npm run doctor   (or: npm run doctor -- --brief)
  * Verifies Node 24+, Playwright Chromium, @cydeo/cli, AI Lab login, live ZincBank,
  * student funder credentials, Playwright MCP browser probe, ZincTM login, and Git identity.
- * Never prints secrets. Writes artifacts/doctor.json.
+ * Never prints secrets. Writes artifacts/doctor.json; with --brief it writes artifacts/doctor-attach.json instead.
+ * (--brief runs on every Codespace attach, before the student has logged in. Its result never touches doctor.json,
+ * so a stale "AI Lab login: FAIL" from attach time cannot sit there for check:lab L00 and Koozy to read.)
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -134,8 +136,9 @@ record('Git identity', gitName ? 'PASS' : 'WARN', gitName || 'not set',
 const fails = results.filter((r) => r.status === 'FAIL').length;
 const warns = results.filter((r) => r.status === 'WARN').length;
 const verdict = fails ? 'FAIL' : 'PASS';
+const OUT = BRIEF ? 'artifacts/doctor-attach.json' : 'artifacts/doctor.json';
 mkdirSync('artifacts', { recursive: true });
-writeFileSync('artifacts/doctor.json', JSON.stringify({
+writeFileSync(OUT, JSON.stringify({
   verdict, fails, warns, target: BASE, checkedAt: new Date().toISOString(),
   where: IN_CODESPACE ? `codespace ${process.env.CODESPACE_NAME ?? ''}`.trim() : 'local machine',
   githubUser: process.env.GITHUB_USER ?? null,
@@ -150,6 +153,6 @@ if (BRIEF) {
     console.log(`${r.status.padEnd(4)}  ${r.name.padEnd(28)} ${r.detail}`);
     if (r.fix) console.log(`      -> ${r.fix}`);
   }
-  console.log(`\nVerdict: ${verdict} (${fails} fail, ${warns} warn). Saved artifacts/doctor.json\n`);
+  console.log(`\nVerdict: ${verdict} (${fails} fail, ${warns} warn). Saved ${OUT}\n`);
 }
 process.exit(fails ? 1 : 0);

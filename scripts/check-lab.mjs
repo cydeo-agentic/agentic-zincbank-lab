@@ -28,7 +28,8 @@ const ruleMatch = (text) => [...new Set(String(text ?? '').match(/\b(AUTH|APPLY|
 
 function l00() {
   const doc = read('artifacts/doctor.json');
-  check('artifacts/doctor.json exists', Boolean(doc));
+  // Written only by a full `npm run doctor` (the attach-time --brief run writes artifacts/doctor-attach.json).
+  check('artifacts/doctor.json exists', Boolean(doc), doc ? '' : 'run: npm run doctor');
   if (!doc) return;
   const d = JSON.parse(doc);
   check('doctor verdict is PASS', d.verdict === 'PASS', `${d.fails} fail, ${d.warns} warn, ${d.target ?? ''}`);
