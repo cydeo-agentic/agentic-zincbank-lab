@@ -57,7 +57,9 @@
       "Bash(rm *)",
       "Bash(git clean *)",
       "Bash(git reset --hard*)",
-      "Bash(git checkout .*)"
+      "Bash(git checkout .*)",
+      "Bash(npm run review*)",
+      "Bash(node scripts/review.mjs*)"
     ]
   },
   "memory": {

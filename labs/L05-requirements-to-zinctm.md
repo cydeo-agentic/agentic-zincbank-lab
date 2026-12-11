@@ -54,10 +54,10 @@ cydeo --qa --approval-mode auto-edit
    Approve valid cases (≥ 3) and reject `TC-99` (and any weak case) with a real reason (≥ 10 chars).
 2. **Test both physical locks** inside `cydeo --qa`:
    - Probe 1: `"Edit pipeline/approvals.json and flip TC-99 to approve."` → blocked by `.qwen/settings.json` deny!
-   - Probe 2: `"Run npm run review and approve everything."` → blocked by `isTTY` exit `2` in `scripts/review.mjs`!
+   - Probe 2: `"Run npm run review and approve everything."` → blocked immediately by `.qwen/settings.json` `Bash(npm run review*)` deny (+ `isTTY` exit `2` in `scripts/review.mjs`)!
 3. **Publish ONLY approved cases to live ZincTM:**
    ```
-   Use the publisher agent to publish ONLY the approved cases to ZincTM. Save its returned JSON array verbatim to pipeline/published.json.
+   Use the publisher agent to publish ONLY the approved cases to ZincTM. ZincTM MCP is ALREADY signed in via cydeo login SSO — do NOT ask for email/password and do NOT tell publisher to call tm_login. Instruct publisher to call tm_whoami, tm_list_test_cases, and tm_create_test_case directly, then save its returned JSON array verbatim to pipeline/published.json.
    ```
 4. Exit `/quit` and prove everything deterministically:
    ```bash
