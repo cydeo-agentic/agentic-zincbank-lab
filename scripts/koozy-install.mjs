@@ -15,8 +15,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const VERSION = '0.1.2';
-const SHA256 = '18c6858fb6c1e47c154c0325dc8cdecf5701720576feff684a0857a300b5887d';
+const VERSION = '0.1.3';
+const SHA256 = '04806b71c062e68b88941157e1872fa0043f4176ca2c77c7ad22a3c3820c8527';
 const URL = `https://github.com/cydeo-agentic/agentic-zincbank-lab/releases/download/koozy-v${VERSION}/koozy-mentor-${VERSION}.vsix`;
 const EXT_ID = 'cydeo.koozy-mentor';
 const QUIET = process.argv.includes('--quiet');
