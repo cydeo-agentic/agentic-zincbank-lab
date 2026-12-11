@@ -123,4 +123,4 @@ console.log(`Already current: ${report.current} file(s)`);
 if (scriptsChanged.length) console.log(`npm scripts added or refreshed: ${scriptsChanged.join(', ')}`);
 if (allowAdded.length) console.log(`Added to .qwen/settings.json:\n  ${allowAdded.join('\n  ')}`);
 if (missingDeps.length) console.log(`\nThe lab now needs packages you don't have. Run: npm install`);
-console.log('\nNext: npm run connect\n');
+console.log('\nNext: npm run koozy (adds Koozy to the side bar), then npm run connect\n');

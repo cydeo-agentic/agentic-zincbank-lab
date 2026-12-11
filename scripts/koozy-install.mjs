@@ -21,6 +21,11 @@ const URL = `https://github.com/cydeo-agentic/agentic-zincbank-lab/releases/down
 const EXT_ID = 'cydeo.koozy-mentor';
 const QUIET = process.argv.includes('--quiet');
 const say = (msg) => { if (!QUIET) console.log(msg); };
+// Students typed "Koozy: Open" and "Developer: Reload Window" into bash (exit 127) and into the chat: say where
+// these commands go. `start` capitalizes the sentence.
+const palette = (command, start = false) =>
+  `${start ? 'Press' : 'press'} Ctrl+Shift+P (Cmd+Shift+P on Mac), type ${command}, press Enter. Do this in VS Code, not in the terminal.`;
+const FIND_KOOZY = `Koozy is in the right side bar. If you don't see it, ${palette('Koozy: Open')}`;
 
 const cacheDir = join(homedir(), '.cydeo', 'koozy');
 const vsix = join(cacheDir, `koozy-mentor-${VERSION}.vsix`);
@@ -103,14 +108,14 @@ hideCopilot();
 if (await download()) {
   const result = install();
   if (result.ok && result.already) {
-    say(`Koozy ${VERSION} is already installed. Open it from the right side bar (Command Palette: "Koozy: Open").`);
+    say(`Koozy ${VERSION} is already installed. ${FIND_KOOZY}`);
     if (QUIET) console.log('Koozy: ready in the right side bar.');
   } else if (result.ok) {
-    console.log(`Koozy ${VERSION} installed. Open it from the right side bar (Command Palette: "Koozy: Open").`);
-    if (result.cli !== 'code') console.log('If you do not see it yet: Command Palette -> "Developer: Reload Window".');
+    console.log(`Koozy ${VERSION} installed. ${FIND_KOOZY}`);
+    if (result.cli !== 'code') console.log(`If Koozy: Open finds nothing yet, ${palette('Developer: Reload Window')}`);
   } else {
     console.log('Koozy: VS Code\'s installer is not reachable from here. Install it by hand once:');
-    console.log('  Command Palette -> "Extensions: Install from VSIX..." -> choose:');
-    console.log(`  ${vsix}`);
+    console.log(`  ${palette('Extensions: Install from VSIX', true)}`);
+    console.log(`  Then choose this file: ${vsix}`);
   }
 }
