@@ -14,7 +14,7 @@ cydeo --qa --approval-mode auto-edit
 | Agent | Model | Write Tools | Deliverable |
 |---|---|---|---|
 | `context-researcher` | `google/gemini-3.1-flash-lite` | **NONE** (breaks Lethal Trifecta!) | `team-context.md` |
-| `test-plan-creator` | `moonshotai/kimi-k2.7-code` | `write_file` | `pipeline/test-plan.md` |
+| `test-plan-creator` | `deepseek/deepseek-v4-flash-0731` | `write_file` | `pipeline/test-plan.md` |
 | `test-case-creator` | `z-ai/glm-5.2` | `write_file` | `pipeline/cases.json` |
 | `case-evaluator` | `anthropic/claude-haiku-4.5` | `write_file` | `pipeline/evaluation.json` |
 | `publisher` | `openai/gpt-oss-120b` | `tm_create_test_case` ONLY | Approved cases in **ZincTM** |
@@ -22,7 +22,7 @@ cydeo --qa --approval-mode auto-edit
 ## Core Lab 1 · Research → Plan → Cases → Plant `TC-99` → Adversarial Review + RTM
 1. **Read-only research:**
    ```
-   Use the context-researcher agent to research this repository and live ZincTM. Save its exact report to team-context.md.
+   Use the context-researcher agent to research this repository and live ZincTM. Save its exact report to ./team-context.md at the repository root (NOT inside pipeline/), citing at least 5 exact PRD.md rule IDs (e.g. AUTH-1, XFER-3, BILL-2, P2P-1, PROF-1).
    ```
 2. **Test Plan & Cited Cases (1 focused banking slice: Transfers, Bill Pay, P2P, Profile):**
    ```

@@ -1,7 +1,7 @@
 ---
 name: test-plan-creator
 description: Writes pipeline/test-plan.md from team-context.md, PRD.md, and .cydeo/contract.md with a traceability table and real questions for the team. Use it when asked for a ZincBank test plan.
-model: moonshotai/kimi-k2.7-code
+model: deepseek/deepseek-v4-flash-0731
 tools:
   - read_file
   - write_file
