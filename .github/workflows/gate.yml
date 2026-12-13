@@ -19,6 +19,8 @@ jobs:
       - run: npm install
       - name: Lint & Typecheck Gate
         run: npm run gate
+      - name: Script Unit Tests (local mocks only, no network)
+        run: npm run test:scripts
       - name: Agent Harness Security Gate
         run: npm run security:agent
       - name: Healer Anti-Cheat Gate
