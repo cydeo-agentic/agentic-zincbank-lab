@@ -26,6 +26,9 @@ const isTestId = (s) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(s) && !/^(zbtest|e2e|dat
 const catalog = contractCatalog();
 const rules = prdRules();
 const ruleMatch = (text) => [...new Set(String(text ?? '').match(/\b(AUTH|APPLY|DASH|ACCT|XFER|BILL|P2P|SCHED|CARD|TXN|STMT|PROF|SEC)-\d+\b/g) ?? [])];
+/** L01: PRD.md rule IDs cited in text. A case ID such as ZB-XFER-01 is not a rule, and only rules PRD.md defines count. */
+const citedRules = (text) => [...new Set(String(text ?? '').match(/(?<![\w-])(?:AUTH|APPLY|DASH|ACCT|XFER|BILL|P2P|SCHED|CARD|TXN|STMT|PROF|SEC)-\d+\b/g) ?? [])]
+  .filter((r) => rules.has(r));
 
 function l00() {
   const doc = read('artifacts/doctor.json');
@@ -46,14 +49,14 @@ function l01() {
   }
   const ideas = read('artifacts/L01/test-ideas.md');
   check('artifacts/L01/test-ideas.md exists (grounded run)', Boolean(ideas));
-  const blocks = ideas.split(/^## /m).slice(1);
+  const blocks = ideas.split(/^## /m).slice(1).filter((b) => /^Idea\b/i.test(b)); // other ## headings are not ideas
   check('at least 3 cited test ideas (## Idea ...)', blocks.length >= 3, `${blocks.length} found`);
   blocks.forEach((b, i) => {
     const ids = ticks(b).filter(isTestId);
     const unknown = ids.filter((id) => !isContractId(id, catalog));
     check(`idea ${i + 1} cites only real ZincBank contract test IDs`, ids.length > 0 && unknown.length === 0, unknown.length ? `invented: ${unknown.join(', ')}` : `${ids.length} IDs`);
-    const cited = ruleMatch(b);
-    check(`idea ${i + 1} cites a real PRD.md rule`, cited.length > 0 && cited.every((r) => rules.has(r)), cited.join(', ') || 'none');
+    const cited = citedRules(b);
+    check(`idea ${i + 1} cites a real PRD.md rule`, cited.length > 0, cited.join(', ') || 'none');
   });
   const smoke = spawnSync('npm', ['run', 'test:smoke'], { encoding: 'utf8', env: withBrowsersPath(process.env) });
   check('ZincBank smoke spec passes against https://zincbank.cydeo.io', smoke.status === 0, (smoke.stdout ?? '').trim().split('\n').slice(-1)[0]);

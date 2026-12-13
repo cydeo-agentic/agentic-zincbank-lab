@@ -4,7 +4,7 @@
 
 **Before class:** `npm run connect` · **Proof:** `npm run check:lab -- L05` *(or `--core`)* · **Fell behind?** `npm run catchup -- L05`
 
-Start Terminal 1 with auto-edit mode:
+Start the agent in Terminal 2 with auto-edit mode:
 ```bash
 cydeo --qa --approval-mode auto-edit
 ```
@@ -40,7 +40,7 @@ cydeo --qa --approval-mode auto-edit
    ```
    Use the case-evaluator agent to judge every case and write pipeline/evaluation.json.
    ```
-   Exit or open Terminal 2 and run:
+   Exit the agent, or switch to Terminal 1 (`$ bash`), and run:
    ```bash
    npm run rtm
    ```

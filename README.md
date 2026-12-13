@@ -53,7 +53,7 @@ PRD.md + .cydeo/contract.md + ZincTM
 | Inspect what the agent really did | `npm run trace` |
 | Verify a lab's proof artifacts | `npm run check:lab -- <L00..L08>` |
 | Open HTML Playwright report (port 9323) | `npm run report` |
-| Fell behind in a lab | `npm run catchup -- <L02|L04|L05|L06|L07>` |
+| Fell behind in a lab | `npm run catchup -- <L02|L04|L05|L07>` |
 
 ZincBank (`https://zincbank.cydeo.io`) has **real planted banking bugs on purpose** (`P01`–`P28`: rounding cent loss, stale balances, ghost bill-pay debits, double-pay submits, unsaved profile addresses, statement drift, IDOR, CSV injection). Your job is never to make tests turn green by lying — your job is to **catch what is broken, prove it with trace evidence, and log it in ZincTM**.
 

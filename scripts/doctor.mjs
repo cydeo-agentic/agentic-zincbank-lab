@@ -55,11 +55,13 @@ let chromiumPath = '';
 try {
   chromiumPath = (await import('@playwright/test')).chromium.executablePath();
 } catch { /* reported below */ }
-record('Chromium installed', chromiumPath && existsSync(chromiumPath) ? 'PASS' : 'FAIL', chromiumPath ? 'ready' : 'not found',
+const chromiumReady = Boolean(chromiumPath) && existsSync(chromiumPath);
+record('Chromium installed', chromiumReady ? 'PASS' : 'FAIL', chromiumReady ? 'ready' : chromiumPath ? `not found at ${chromiumPath}` : 'not found',
   'Run: npx playwright install --with-deps chromium');
 const headless = process.env.PLAYWRIGHT_MCP_HEADLESS === 'true';
 record("Agent's browser settings", headless || !IN_CODESPACE ? 'PASS' : 'FAIL',
-  headless ? 'headless Chromium' : 'local machine (headed browser)', 'Rebuild the Codespace (Command Palette -> Rebuild Container).');
+  headless ? 'headless Chromium' : 'local machine (headed browser)',
+  'Ask in #setup-help first. Last resort: Command Palette -> Rebuild Container. A rebuild erases everything outside /workspaces, including ~/.cydeo (your AI Lab login and agent traces), so run cydeo login again afterwards.');
 
 // 4. CYDEO CLI + AI Lab login
 const globals = run('npm', ['ls', '-g', '--depth=0', '--json']);
