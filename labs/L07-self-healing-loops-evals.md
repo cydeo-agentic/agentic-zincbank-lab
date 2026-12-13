@@ -12,7 +12,7 @@
    npm run drill
    npm run spec -- login
    ```
-   Open `artifacts/failures.md` — confirm **Kind: locator** (not assertion!).
+   Open `artifacts/failures.md` — confirm **Kind: locator** (not assertion!). The spec gate stops this run before Playwright starts (`GATE FAIL`), so the entry names the stale test ID and the closest contract IDs.
 2. **Triage + Safe Heal (Zero Weakened Assertions):**
    In `cydeo --qa --approval-mode auto-edit`:
    ```

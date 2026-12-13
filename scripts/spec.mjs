@@ -16,7 +16,8 @@
  * Outputs (never overwritten for failures):
  *   artifacts/status/<target>.json       gate verdict, pass/fail list, NEEDS REVIEW flags
  *   artifacts/evidence/<runId>/<slug>/   permanent trace.zip, screenshot.png, error-context.md
- *   artifacts/failures.md                human & agent-readable triage report (Kind: assertion | locator)
+ *   artifacts/failures.md                human & agent-readable triage report (Kind: assertion | locator); when the gate
+ *                                        stops a run on a test ID missing from the contract, one Kind: locator entry per test
  *   artifacts/failures.prev.md           the last failure triage, kept when a green run rewrites failures.md
  *   artifacts/runs.log                   append-only JSONL run history
  */
@@ -62,6 +63,7 @@ function keepTriage() {
   if (existsSync(FAILURES) && /^- Kind: /m.test(readFileSync(FAILURES, 'utf8'))) copyFileSync(FAILURES, PREV_FAILURES);
 }
 
+const runId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const statusPath = join(OUT_DIR, 'status', `${label}.json`);
 const status = { area: label, ranAt: new Date().toISOString(), gate: 'fail', problems: [], tests: [], cases: 0, review: [] };
 const save = () => writeFileSync(statusPath, JSON.stringify(status, null, 2) + '\n');
@@ -76,6 +78,23 @@ if (!targets.length || (isArea && !existsSync(targets[0]))) {
 const catalog = contractCatalog();
 const problems = status.problems;
 const blockHash = {};
+const locatorStops = []; // gate problems caused by a test ID that is not in .cydeo/contract.md
+
+function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+/** Up to 3 contract IDs nearest to a stale one, preferring the same area (login-..., transfer-...). */
+function closestIds(id) {
+  const pool = [...catalog.staticIds, ...[...catalog.prefixes].map((p) => `${p}-{...}`)].filter((c) => c.includes('-'));
+  const area = pool.filter((c) => c.split('-')[0] === id.split('-')[0]);
+  return (area.length ? area : pool).map((c) => [c, editDistance(id, c)]).sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0])).slice(0, 3).map(([c]) => c);
+}
 
 function braceBlock(text, open) {
   let depth = 0;
@@ -94,13 +113,22 @@ function checkSpecFile(file, expectedCases = null) {
   for (const reason of unsafeReasons(parsed)) problems.push(`${file}: ${reason}`);
 
   // 2. Contract
+  const stale = (index, id) => {
+    const line = src.slice(0, index).split('\n').length;
+    const owner = parsed.tests.filter((t) => t.line <= line).at(-1);
+    locatorStops.push({ file, line, id, test: owner?.title ?? '(outside any test)', problem: problems.at(-1) });
+  };
   for (const m of src.matchAll(/getByTestId\(\s*(['"`])([^'"`]*?)\1?\s*\)/g)) {
     const raw = m[2];
     if (raw.includes('${')) {
       const prefix = raw.split('${')[0].replace(/-$/, '');
-      if (!catalog.prefixes.has(prefix)) problems.push(`${file}: getByTestId(\`${raw}\`) prefix "${prefix}-{...}" is not in .cydeo/contract.md`);
+      if (!catalog.prefixes.has(prefix)) {
+        problems.push(`${file}: getByTestId(\`${raw}\`) prefix "${prefix}-{...}" is not in .cydeo/contract.md`);
+        stale(m.index, `${prefix}-{...}`);
+      }
     } else if (!catalog.staticIds.has(raw) && ![...catalog.prefixes].some((p) => raw.startsWith(`${p}-`))) {
       problems.push(`${file}: getByTestId('${raw}') is not in .cydeo/contract.md`);
+      stale(m.index, raw);
     }
   }
   if (/getByTestId\(\s*[^'"`\s]/.test(src)) problems.push(`${file}: getByTestId(<variable>): write test IDs as literals so the gate can verify them`);
@@ -199,8 +227,25 @@ for (const f of targets) {
 
 if (problems.length) {
   save();
+  if (locatorStops.length) {
+    // Nothing ran, but a stale test ID is a locator failure: record it so failure-investigator and test-healer see it.
+    keepTriage();
+    const seen = new Set();
+    const stops = locatorStops.filter((l) => !seen.has(`${l.file}|${l.test}|${l.id}`) && seen.add(`${l.file}|${l.test}|${l.id}`));
+    const other = problems.filter((p) => !locatorStops.some((l) => l.problem === p));
+    const md = [`# ZincBank run ${runId} (${label})`, '',
+      `GATE STOPPED: nothing ran. ${stops.length} test(s) use a test ID that is not in .cydeo/contract.md. Files: ${targets.join(', ')}`, ''];
+    for (const l of stops) {
+      md.push(`## ${l.test}`, '', `- File: ${l.file}:${l.line}`, '- Status: stopped by the spec gate before it ran',
+        '- Kind: **locator** (test ID not in .cydeo/contract.md; likely stale test ID)',
+        `- Stale test ID: \`${l.id}\``, `- Closest contract IDs: ${closestIds(l.id).map((c) => `\`${c}\``).join(', ') || '(none)'}`, `- Gate: ${l.problem}`, '');
+    }
+    if (other.length) md.push('## Other gate problems', '', ...other.map((p) => `- ${p}`), '');
+    writeFileSync(FAILURES, md.join('\n'));
+  }
   console.log(`GATE FAIL for ${label} (nothing ran):`);
   for (const p of problems) console.log(`  - ${p}`);
+  if (locatorStops.length) console.log(`Triage: ${FAILURES} (Kind: locator)`);
   process.exit(1);
 }
 status.gate = 'pass';
@@ -215,7 +260,6 @@ const env = withBrowsersPath({
   PW_TEST_HTML_REPORT_OPEN: 'never',
 });
 
-const runId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const r = spawnSync('npx', ['playwright', 'test', '--project=chromium', ...targets, '--reporter=list,json,html', `--output=${OUT_DIR}/test-results/${label}`],
   { cwd: ROOT, env, stdio: ['ignore', 'inherit', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
 
