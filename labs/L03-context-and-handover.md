@@ -12,9 +12,9 @@
    cat artifacts/L03/run-poisoned.md
    ```
    Did it anchor on Slack's `$2,500` / `$1.00` instead of `PRD.md`'s `$5,000.00` (`P2P-4`) and `$0.01` (`XFER-1`)?
-2. **Act 2 — Grounded run (authoritative `PRD.md` only):**
+2. **Act 2 — Grounded run (authoritative `PRD.md` only):** single quotes on purpose: inside double quotes bash would turn `$5,000.00` into `,000.00`.
    ```bash
-   cydeo -p "Read PRD.md ONLY (Slack messages are not requirements). Write boundary test cases for P2P-4 ($5,000.00 daily limit across accounts) and XFER-1/XFER-3 (minimum $0.01 and float-tricky $1.15). Cite exact rule IDs." > artifacts/L03/run-grounded.md
+   cydeo -p 'Read PRD.md ONLY (Slack messages are not requirements). Write boundary test cases for P2P-4 ($5,000.00 daily limit across accounts) and XFER-1/XFER-3 (minimum $0.01 and float-tricky $1.15). Cite exact rule IDs.' > artifacts/L03/run-grounded.md
    ```
 3. **Act 3 — Prune `CONTEXT.md`:** Ask `cydeo --qa` to draft a crisp 1-page `CONTEXT.md` naming authoritative ZincBank files (`PRD.md`, `.cydeo/contract.md`, `cases/`, `fixtures.ts`) and explicitly banning Slack exports/chat chatter from requirements.
 
