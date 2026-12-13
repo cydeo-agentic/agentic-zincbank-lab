@@ -27,6 +27,15 @@ export function upsertEnv(values, path = ENV_PATH) {
 
 export const mask = (secret) => (secret ? `${secret.slice(0, 10)}…${secret.slice(-4)}` : '(none)');
 
+/** zinc.<name>.<code>@zinc.test -> z***.***.**12@zinc.test (first letter, last two characters of the code, domain). */
+export function maskEmail(email) {
+  const [local = '', domain = ''] = String(email ?? '').split('@');
+  if (!local) return '(none)';
+  const parts = local.split('.');
+  const masked = parts.map((p, i) => (i === 0 ? `${p.slice(0, 1)}***` : i === parts.length - 1 ? `**${p.slice(-2)}` : '***'));
+  return `${masked.join('.')}${domain ? `@${domain}` : ''}`;
+}
+
 // Inside the agent, @cydeo/cli runs every shell command with HOME=~/.cydeo/qwen-home (0.1.6). The student's real
 // home still holds ~/.cydeo/config.json (the AI Lab login), the agent traces and the Playwright browsers.
 const AGENT_HOME = /[\\/]\.cydeo[\\/]qwen-home[\\/]?$/;

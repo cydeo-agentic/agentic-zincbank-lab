@@ -1,49 +1,151 @@
 #!/usr/bin/env node
 /**
- * One-time ZincBank lab setup. Run: npm run setup
+ * One-time ZincBank lab setup. Run: npm run setup          Re-check a saved login: npm run setup -- --check
  * Saves your personal ZincBank login (zinc.<name>.<code>@zinc.test) to gitignored .env
  * after verifying sign-in and account funding on https://zincbank.cydeo.io.
+ * The password is read with the terminal's echo off from the first prompt to the last, so typed-ahead or pasted
+ * characters never show, and it is never printed. --check prints only a masked email.
+ * Exit codes: 0 saved or check ok · 2 login rejected or not a lab email · 3 signed in but unfunded · 4 network or other error.
  */
-import { createInterface } from 'node:readline';
 import { chmodSync, existsSync } from 'node:fs';
-import { readEnv, upsertEnv } from './lib/env.mjs';
+import { maskEmail, readEnv, upsertEnv } from './lib/env.mjs';
 
-const BASE = process.env.BASE_URL ?? readEnv().BASE_URL ?? 'https://zincbank.cydeo.io';
+const EXIT = { ok: 0, rejected: 2, unfunded: 3, error: 4 };
+const CHECK = process.argv.includes('--check');
+const fileEnv = readEnv();
+const BASE = (process.env.BASE_URL ?? fileEnv.BASE_URL ?? 'https://zincbank.cydeo.io').replace(/\/+$/, '');
+const EMAIL_RE = /^zinc\.[^@\s]+@zinc\.test$/i;
 
-function ask(question, hidden = false) {
-  return new Promise((resolve) => {
-    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    if (hidden) rl._writeToOutput = (s) => rl.output.write(s.includes(question) ? s : '');
-    rl.question(question, (answer) => {
-      rl.close();
-      if (hidden) process.stdout.write('\n');
-      resolve(answer.trim());
+/** Sign in and find a funded deposit account. Returns { code, why } or { code: 0, best }. Never logs the password. */
+async function verify(email, password) {
+  let login;
+  try {
+    login = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(20_000),
     });
-  });
+  } catch (err) {
+    return { code: EXIT.error, why: `could not reach ${BASE} (${err.cause?.code ?? err.message})` };
+  }
+  if (login.status === 400 || login.status === 401) return { code: EXIT.rejected, why: `ZincBank rejected the login (HTTP ${login.status})` };
+  if (!login.ok) return { code: EXIT.error, why: `ZincBank answered HTTP ${login.status}` };
+  const cookie = (login.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+  let accounts;
+  try {
+    const res = await fetch(`${BASE}/api/accounts`, { headers: { cookie }, signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) return { code: EXIT.error, why: `could not read your accounts (HTTP ${res.status})` };
+    accounts = (await res.json()).data?.accounts ?? [];
+  } catch (err) {
+    return { code: EXIT.error, why: `could not read your accounts (${err.cause?.code ?? err.message})` };
+  }
+  const best = accounts.filter((a) => a.type !== 'credit_card').sort((a, b) => b.balanceCents - a.balanceCents)[0];
+  if (!best || !(best.balanceCents >= 10_000)) return { code: EXIT.unfunded, why: 'signed in, but no deposit account has at least $100.00' };
+  return { code: EXIT.ok, best };
+}
+
+const NEXT = {
+  [EXIT.rejected]: 'Check your email and password, then run npm run setup again.',
+  [EXIT.unfunded]: 'Post in #setup-help for a funded student login.',
+  [EXIT.error]: 'Check your network and try again; if it keeps failing, post this line in #setup-help.',
+};
+
+if (CHECK) {
+  const email = fileEnv.ZB_FUNDER_EMAIL ?? '';
+  const password = fileEnv.ZB_FUNDER_PASSWORD ?? '';
+  if (!email || !password) {
+    console.log('No ZincBank login saved in .env yet. Run: npm run setup');
+    process.exit(EXIT.error);
+  }
+  if (!EMAIL_RE.test(email)) {
+    console.log(`.env holds ${maskEmail(email)}, which is not a ZincBank lab login (zinc.<name>.<code>@zinc.test). Run: npm run setup`);
+    process.exit(EXIT.rejected);
+  }
+  const r = await verify(email, password);
+  console.log(r.code === EXIT.ok
+    ? `ZincBank login OK: ${maskEmail(email)} signs in on ${BASE}. Funder account: ${r.best.type} (${r.best.balance}).`
+    : `ZincBank check failed for ${maskEmail(email)} on ${BASE}: ${r.why}. ${NEXT[r.code]}`);
+  process.exit(r.code);
+}
+
+if (!process.stdin.isTTY || typeof process.stdin.setRawMode !== 'function') {
+  console.log('npm run setup needs a terminal you can type in, so it can hide your password. Run it in Terminal 1 ($ bash).');
+  console.log('To re-check a login that is already saved: npm run setup -- --check');
+  process.exit(EXIT.error);
+}
+
+/** One raw-mode reader for every prompt: the terminal never echoes; we echo the email ourselves and never the password. */
+function openTerminal() {
+  const input = process.stdin;
+  let pending = '';
+  let wake = null;
+  let skipLF = false;
+  const onData = (chunk) => { pending += chunk; const w = wake; wake = null; w?.(); };
+  input.setRawMode(true);
+  input.setEncoding('utf8');
+  input.on('data', onData);
+  input.resume();
+  const close = () => { input.off('data', onData); input.setRawMode(false); input.pause(); };
+  const next = async () => {
+    while (!pending) await new Promise((resolve) => { wake = resolve; });
+    const ch = pending[0];
+    pending = pending.slice(1);
+    return ch;
+  };
+  async function readLine(prompt, { hidden = false } = {}) {
+    process.stdout.write(prompt);
+    let line = '';
+    for (;;) {
+      const ch = await next();
+      if (skipLF) { skipLF = false; if (ch === '\n') continue; }
+      if (ch === '\r' || ch === '\n') { skipLF = ch === '\r'; process.stdout.write('\n'); return line; }
+      if (ch === '\u0003') { process.stdout.write('^C\n'); close(); process.exit(130); }
+      if (ch === '\u0004' && !line) { process.stdout.write('\n'); close(); process.exit(EXIT.error); }
+      if (ch === '\u007f' || ch === '\b') {
+        if (line) { line = line.slice(0, -1); if (!hidden) process.stdout.write('\b \b'); }
+        continue;
+      }
+      if (ch === '\u001b') { // arrow keys and the like: drop the escape sequence already buffered
+        if (pending[0] === '[' || pending[0] === 'O') {
+          let i = 1;
+          while (i < pending.length && !(pending[i] >= '@' && pending[i] <= '~')) i++;
+          pending = pending.slice(i + 1);
+        }
+        continue;
+      }
+      if (ch < ' ') continue;
+      line += ch;
+      if (!hidden) process.stdout.write(ch);
+    }
+  }
+  return { readLine, close };
 }
 
 console.log(`\nCYDEO Agentic QA · ZincBank setup (${BASE})\n`);
-const email = await ask('Your ZincBank login email (zinc.<name>.<code>@zinc.test): ');
-const password = await ask('Your ZincBank password (hidden): ', true);
-
-const login = await fetch(`${BASE}/api/auth/login`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ email, password }),
-});
-if (!login.ok) {
-  console.log(`\nSign-in failed on ${BASE} (HTTP ${login.status}). Check your credentials and run \`npm run setup\` again.`);
-  process.exit(1);
+const term = openTerminal();
+let email;
+for (let attempt = 1; ; attempt++) {
+  email = (await term.readLine('Your ZincBank login email (zinc.<name>.<code>@zinc.test): ')).trim();
+  if (EMAIL_RE.test(email)) break;
+  console.log('That is not a ZincBank lab login. It looks like zinc.<name>.<code>@zinc.test, with your own name and code.');
+  if (attempt === 3) { term.close(); process.exit(EXIT.rejected); }
 }
-const cookie = (login.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
-const accounts = (await (await fetch(`${BASE}/api/accounts`, { headers: { cookie } })).json()).data?.accounts ?? [];
-const best = accounts.filter((a) => a.type !== 'credit_card').sort((a, b) => b.balanceCents - a.balanceCents)[0];
-if (!best || best.balanceCents < 10_000) {
-  console.log('\nSigned in, but no deposit account has at least $100.00. Post in #setup-help for a funded student login.');
-  process.exit(1);
+let password = '';
+for (let attempt = 1; !password; attempt++) {
+  password = (await term.readLine('Your ZincBank password (hidden): ', { hidden: true })).trim();
+  if (password) break;
+  console.log('No password typed.');
+  if (attempt === 3) { term.close(); process.exit(EXIT.rejected); }
 }
+term.close();
 
+const r = await verify(email, password);
+if (r.code !== EXIT.ok) {
+  console.log(`\nSetup stopped: ${r.why}. ${NEXT[r.code]}`);
+  process.exit(r.code);
+}
 upsertEnv({ BASE_URL: BASE, ZB_FUNDER_EMAIL: email, ZB_FUNDER_PASSWORD: password });
 if (existsSync('.env')) chmodSync('.env', 0o600);
-console.log(`\nSaved to gitignored .env (mode 600). Funder account: ${best.type} (${best.balance}).`);
+console.log(`\nSaved to gitignored .env (mode 600). Funder account: ${r.best.type} (${r.best.balance}).`);
 console.log('Next: npm run doctor\n');
