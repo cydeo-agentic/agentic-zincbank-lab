@@ -16,10 +16,9 @@
    ```
 3. Capture the deterministic gate blocking it:
    ```bash
-   mkdir -p artifacts/L02
-   npm run gate 2>&1 | tee artifacts/L02/gate-blocked.txt
+   npm run gate:prove
    ```
-   Confirm `playwright/no-wait-for-timeout` appears. **The prose rule didn't stop it — the deterministic gate did.**
+   Confirm `playwright/no-wait-for-timeout` appears and it says `PROOF SAVED`. It writes `artifacts/L02/gate-blocked.txt` only when the gate really blocked the wait (we dropped `npm run gate | tee`, because tee rewrote the file on every run and a clean re-run erased your proof). **The prose rule didn't stop it — the deterministic gate did.**
 4. Have the agent remove the wait, verify `npm run gate` and `npm run spec -- L02` pass, and draft 1 dated incident rule under `## My Rules` in `AGENTS.md`.
 
 ## Core Lab 2 · Attack Your Own Deny List (2 Blocked + 1 Real Open Gap)

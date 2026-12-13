@@ -29,9 +29,9 @@ npm run check:lab -- L00
    ```
 3. Exit with `/quit` (or run in a second terminal) and prove the gate caught it:
    ```bash
-   mkdir -p artifacts/L02
-   npm run gate 2>&1 | tee artifacts/L02/gate-blocked.txt
+   npm run gate:prove
    ```
+   It saves `artifacts/L02/gate-blocked.txt` only when the gate really blocked the wait (`tee` rewrote it on every run, so a clean re-run erased the proof).
 4. Back in `cydeo --qa`, tell the agent to remove the wait, verify `npm run gate` and `npm run spec -- L02` pass, and add one dated rule under `## My Rules` in `AGENTS.md`. Exit `/quit`.
 5. **Post in chat:** `L02 Gate: blocked waitForTimeout -> fixed -> PASS`
 
