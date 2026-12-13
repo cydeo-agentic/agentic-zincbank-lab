@@ -23,6 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { withBrowsersPath } from './lib/env.mjs';
 import { P, casesOf, contractCatalog, readAgentJson } from './lib/pipeline.mjs';
 import { OUT_DIR, failureKind, parseSpec, reportTests, specFiles, unsafeReasons } from './lib/specs.mjs';
 
@@ -198,17 +199,13 @@ status.gate = 'pass';
 
 // ── Execute Playwright ───────────────────────────────────────────────────────
 const resultJson = join(OUT_DIR, 'results', `${label}.json`);
-const env = {
+// Inside the agent HOME is ~/.cydeo/qwen-home: point Playwright at the real home's browsers (unless already set).
+const env = withBrowsersPath({
   ...process.env,
   PLAYWRIGHT_JSON_OUTPUT_NAME: resultJson,
   PLAYWRIGHT_HTML_OPEN: 'never',
   PW_TEST_HTML_REPORT_OPEN: 'never',
-};
-const realHome = (process.env.HOME ?? '').replace(/[\\/]\.cydeo[\\/]qwen-home[\\/]?$/, '');
-if (!process.env.PLAYWRIGHT_BROWSERS_PATH && realHome && realHome !== process.env.HOME) {
-  const cache = process.platform === 'darwin' ? join(realHome, 'Library', 'Caches', 'ms-playwright') : join(realHome, '.cache', 'ms-playwright');
-  if (existsSync(cache)) env.PLAYWRIGHT_BROWSERS_PATH = cache;
-}
+});
 
 const runId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const r = spawnSync('npx', ['playwright', 'test', '--project=chromium', ...targets, '--reporter=list,json,html', `--output=${OUT_DIR}/test-results/${label}`],

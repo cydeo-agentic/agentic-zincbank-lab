@@ -2,9 +2,10 @@
 // Starts the agent's Playwright MCP browser exactly as `cydeo --qa` does and verifies live ZincBank /login.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { withBrowsersPath } from './lib/env.mjs';
 
 const url = `${(process.env.BASE_URL ?? 'https://zincbank.cydeo.io').replace(/\/$/, '')}/login`;
-const transport = new StdioClientTransport({ command: 'npx', args: ['-y', '@playwright/mcp@latest'], env: { ...process.env }, stderr: 'pipe' });
+const transport = new StdioClientTransport({ command: 'npx', args: ['-y', '@playwright/mcp@latest'], env: withBrowsersPath({ ...process.env }), stderr: 'pipe' });
 const client = new Client({ name: 'agent-browser-probe', version: '1.0.0' });
 const timer = setTimeout(() => { console.log('FAIL agent browser did not answer in 90 s'); process.exit(1); }, 90_000);
 try {

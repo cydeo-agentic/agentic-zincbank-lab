@@ -12,6 +12,7 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { withBrowsersPath } from './lib/env.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'artifacts');
@@ -102,7 +103,7 @@ function run(area) {
     const log = createWriteStream(join(OUT, 'agents', `${area}.log`), { flags: 'a' });
     log.write(`\n===== ${new Date().toISOString()} ${area} (${model}) =====\n`);
     const child = spawn(cydeo[0], [...cydeo.slice(1), '-p', prompt(area), '--approval-mode', 'yolo', '-m', model], {
-      cwd: ROOT, env: { ...process.env, CYDEO_MODE: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT, env: withBrowsersPath({ ...process.env, CYDEO_MODE: '' }), stdio: ['ignore', 'pipe', 'pipe'],
     });
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });

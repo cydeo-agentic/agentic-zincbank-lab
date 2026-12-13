@@ -7,6 +7,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { withBrowsersPath } from './lib/env.mjs';
 import { agentDefinitions, agentSessions, allSubagentRuns, finalText, isWriteTool, mcpCalls, skillsLoaded } from './lib/agent-trace.mjs';
 import { P, caseProblems, casesOf, contractCatalog, defectsOf, isContractId, jsonIn, prdRules, readAgentJson, verdictsOf } from './lib/pipeline.mjs';
 import { OUT_DIR, parseSpec, specFiles, unsafeReasons } from './lib/specs.mjs';
@@ -54,7 +55,7 @@ function l01() {
     const cited = ruleMatch(b);
     check(`idea ${i + 1} cites a real PRD.md rule`, cited.length > 0 && cited.every((r) => rules.has(r)), cited.join(', ') || 'none');
   });
-  const smoke = spawnSync('npm', ['run', 'test:smoke'], { encoding: 'utf8' });
+  const smoke = spawnSync('npm', ['run', 'test:smoke'], { encoding: 'utf8', env: withBrowsersPath(process.env) });
   check('ZincBank smoke spec passes against https://zincbank.cydeo.io', smoke.status === 0, (smoke.stdout ?? '').trim().split('\n').slice(-1)[0]);
 }
 

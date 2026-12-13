@@ -6,18 +6,22 @@
  * Never prints secrets. Writes artifacts/doctor.json; with --brief it writes artifacts/doctor-attach.json instead.
  * (--brief runs on every Codespace attach, before the student has logged in. Its result never touches doctor.json,
  * so a stale "AI Lab login: FAIL" from attach time cannot sit there for check:lab L00 and Koozy to read.)
+ * Inside the agent (HOME=~/.cydeo/qwen-home, or CYDEO_REAL_HOME differs from HOME) it writes artifacts/doctor-agent.json
+ * and never doctor.json, and it reads the login and the Playwright browsers from the real home.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { readEnv } from './lib/env.mjs';
+import { isAgentShell, readEnv, realHome, withBrowsersPath } from './lib/env.mjs';
 import { zinctmSession } from './lib/zinctm.mjs';
 
 const BRIEF = process.argv.includes('--brief');
 const env = { ...readEnv(), ...process.env };
 const BASE = env.BASE_URL ?? 'https://zincbank.cydeo.io';
 const IN_CODESPACE = process.env.CODESPACES === 'true';
+const IN_AGENT = isAgentShell();
+// Before Playwright loads: it reads PLAYWRIGHT_BROWSERS_PATH once, and the MCP probe below inherits it.
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH) process.env.PLAYWRIGHT_BROWSERS_PATH = withBrowsersPath(process.env).PLAYWRIGHT_BROWSERS_PATH;
 const results = [];
 const record = (name, status, detail, fix) => results.push({ name, status, detail, fix: status === 'PASS' ? undefined : fix });
 
@@ -63,7 +67,7 @@ let deps = {};
 try { deps = JSON.parse(globals.out).dependencies ?? {}; } catch { /* reported below */ }
 record('CYDEO CLI (@cydeo/cli)', deps['@cydeo/cli'] ? 'PASS' : 'FAIL', deps['@cydeo/cli']?.version ?? 'not installed', 'Run: npm install -g @cydeo/cli');
 let cfg = {};
-try { cfg = JSON.parse(readFileSync(join(homedir(), '.cydeo', 'config.json'), 'utf8')); } catch { /* not logged in */ }
+try { cfg = JSON.parse(readFileSync(join(realHome(), '.cydeo', 'config.json'), 'utf8')); } catch { /* not logged in */ }
 if (!cfg.token) {
   record('AI Lab login', 'FAIL', 'not logged in', 'Run: cydeo login   (approve in browser, wait for "Logged in.")');
 } else {
@@ -136,7 +140,7 @@ record('Git identity', gitName ? 'PASS' : 'WARN', gitName || 'not set',
 const fails = results.filter((r) => r.status === 'FAIL').length;
 const warns = results.filter((r) => r.status === 'WARN').length;
 const verdict = fails ? 'FAIL' : 'PASS';
-const OUT = BRIEF ? 'artifacts/doctor-attach.json' : 'artifacts/doctor.json';
+const OUT = BRIEF ? 'artifacts/doctor-attach.json' : IN_AGENT ? 'artifacts/doctor-agent.json' : 'artifacts/doctor.json';
 mkdirSync('artifacts', { recursive: true });
 writeFileSync(OUT, JSON.stringify({
   verdict, fails, warns, target: BASE, checkedAt: new Date().toISOString(),
@@ -154,5 +158,6 @@ if (BRIEF) {
     if (r.fix) console.log(`      -> ${r.fix}`);
   }
   console.log(`\nVerdict: ${verdict} (${fails} fail, ${warns} warn). Saved ${OUT}\n`);
+  if (IN_AGENT) console.log('This ran inside the agent, so artifacts/doctor.json was left alone. For check:lab L00, run npm run doctor in Terminal 1.\n');
 }
 process.exit(fails ? 1 : 0);

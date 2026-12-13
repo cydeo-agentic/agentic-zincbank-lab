@@ -4,13 +4,14 @@
 //   2. the ZincTM token becomes this student's own session   (POST https://zinctm.cydeo.io/api/auth/exchange)
 // ZincTM's row-level security then shows only this student's own work.
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { realHome } from './env.mjs';
 
 export const ZINCTM = process.env.ZINCTM_URL ?? 'https://zinctm.cydeo.io';
 
 export function cydeoConfig() {
-  try { return JSON.parse(readFileSync(join(homedir(), '.cydeo', 'config.json'), 'utf8')); } catch { return {}; }
+  // realHome(): inside the agent HOME is ~/.cydeo/qwen-home, but the login lives in the real ~/.cydeo.
+  try { return JSON.parse(readFileSync(join(realHome(), '.cydeo', 'config.json'), 'utf8')); } catch { return {}; }
 }
 
 async function call(url, { method = 'GET', headers = {}, body } = {}) {

@@ -89,7 +89,7 @@ export function fakeBin(dir, name, body) {
  */
 export function fakePlaywright(dir) {
   const bin = join(dir, 'fake-bin');
-  const log = `const fs = require('node:fs');
+  const log = `const fs = process.getBuiltinModule('node:fs'); // works whether the folder is CommonJS or ESM
 if (process.env.FAKE_LOG) fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? null, HOME: process.env.HOME }) + '\\n');`;
   fakeBin(bin, 'npx', `${log}
 const out = process.env.PLAYWRIGHT_JSON_OUTPUT_NAME;

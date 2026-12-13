@@ -6,10 +6,10 @@
 // The models a session used, with tokens, are in one file for all projects:
 //   ~/.cydeo/qwen-home/.qwen/usage_record.jsonl   (one line per session: models -> requests and tokens)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { realHome } from './env.mjs';
 
-export const qwenDir = () => process.env.CYDEO_QWEN_DIR ?? join(homedir(), '.cydeo', 'qwen-home', '.qwen');
+export const qwenDir = () => process.env.CYDEO_QWEN_DIR ?? join(realHome(), '.cydeo', 'qwen-home', '.qwen');
 export const projectsDir = () => process.env.CYDEO_QWEN_PROJECTS ?? join(qwenDir(), 'projects');
 export const projectSlug = (cwd) => cwd.replace(/[\\/:]/g, '-');
 

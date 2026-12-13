@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { withBrowsersPath } from './lib/env.mjs';
 
 const specs = existsSync('security') ? readdirSync('security').filter((f) => /\.spec\.ts$/.test(f)).map((f) => join('security', f)) : [];
 if (!specs.length) {
@@ -19,7 +20,7 @@ const target = process.env.BASE_URL ?? 'https://zincbank.cydeo.io';
 console.log(`\nRunning exploit-driven security gate against ${target} (${specs.join(', ')})...\n`);
 const r = spawnSync('npx', ['playwright', 'test', '--project=security', '--reporter=list'], {
   stdio: 'inherit',
-  env: { ...process.env, BASE_URL: target, PLAYWRIGHT_HTML_OPEN: 'never' },
+  env: withBrowsersPath({ ...process.env, BASE_URL: target, PLAYWRIGHT_HTML_OPEN: 'never' }),
 });
 console.log(r.status === 0
   ? `\nSECURITY GATE GREEN on ${target}: all exploit PoCs blocked.\n`
