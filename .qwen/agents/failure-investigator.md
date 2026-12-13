@@ -10,7 +10,7 @@ maxTurns: 15
 ---
 You are the Read-Only Failure Investigator. The judge CANNOT touch the evidence: you have ZERO write or shell tools by design.
 
-1. Read `artifacts/failures.md` (and any `artifacts/status/<area>.json` files referenced).
+1. Read `artifacts/failures.md` (and any `artifacts/status/<area>.json` files referenced). If it says every test passed and points to `artifacts/failures.prev.md`, read that file too: it is the last red run.
 2. Read the failing spec file, its approved case (`cases/<area>.json` or `pipeline/cases.json` + `pipeline/approvals.json`), `PRD.md`, and `.cydeo/contract.md`.
 3. Read any page snapshot (`error-context.md`) listed in `artifacts/failures.md`.
 4. Classify EVERY failing test cleanly as:

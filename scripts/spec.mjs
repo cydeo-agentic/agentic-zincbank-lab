@@ -17,6 +17,7 @@
  *   artifacts/status/<target>.json       gate verdict, pass/fail list, NEEDS REVIEW flags
  *   artifacts/evidence/<runId>/<slug>/   permanent trace.zip, screenshot.png, error-context.md
  *   artifacts/failures.md                human & agent-readable triage report (Kind: assertion | locator)
+ *   artifacts/failures.prev.md           the last failure triage, kept when a green run rewrites failures.md
  *   artifacts/runs.log                   append-only JSONL run history
  */
 import { spawnSync } from 'node:child_process';
@@ -53,6 +54,13 @@ if (isArea) {
 mkdirSync(join(OUT_DIR, 'status'), { recursive: true });
 mkdirSync(join(OUT_DIR, 'results'), { recursive: true });
 mkdirSync(join(OUT_DIR, 'history'), { recursive: true });
+
+const FAILURES = join(OUT_DIR, 'failures.md');
+const PREV_FAILURES = join(OUT_DIR, 'failures.prev.md');
+/** Before failures.md loses its failure triage (a green run), keep that triage in failures.prev.md. */
+function keepTriage() {
+  if (existsSync(FAILURES) && /^- Kind: /m.test(readFileSync(FAILURES, 'utf8'))) copyFileSync(FAILURES, PREV_FAILURES);
+}
 
 const statusPath = join(OUT_DIR, 'status', `${label}.json`);
 const status = { area: label, ranAt: new Date().toISOString(), gate: 'fail', problems: [], tests: [], cases: 0, review: [] };
@@ -268,9 +276,16 @@ for (const t of tests) {
   logTests.push(entry);
 }
 
-if (!failed.length) lines.push('Every test passed.', '');
+if (!failed.length) {
+  keepTriage();
+  lines.push('Every test passed.', '');
+  if (existsSync(PREV_FAILURES)) {
+    const head = readFileSync(PREV_FAILURES, 'utf8').match(/^# ZincBank run (\S+) \((.+)\)/m);
+    lines.push(`The last failure triage${head ? ` (run ${head[1]}, ${head[2]})` : ''} is kept in ${PREV_FAILURES}: read it for the red tests.`, '');
+  }
+}
 writeFileSync(histPath, JSON.stringify(hist, null, 2) + '\n');
-writeFileSync(join(OUT_DIR, 'failures.md'), lines.join('\n'));
+writeFileSync(FAILURES, lines.join('\n'));
 appendFileSync(join(OUT_DIR, 'runs.log'), JSON.stringify({ at: new Date().toISOString(), runId, label, exit: r.status, files: targets, tests: logTests }) + '\n');
 save();
 
