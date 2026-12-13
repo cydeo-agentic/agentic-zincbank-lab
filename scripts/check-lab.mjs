@@ -237,10 +237,21 @@ console.log(`\n${failedCount ? `${failedCount} missing. Fix and re-run.` : 'All 
 // Machine-readable receipt for Koozy (the Codespace mentor): check names and pass/fail only. Never changes the result.
 try {
   mkdirSync('artifacts/check-lab', { recursive: true });
-  writeFileSync(`artifacts/check-lab/${lab}${core ? '-core' : ''}.json`, JSON.stringify({
+  const base = `artifacts/check-lab/${lab}${core ? '-core' : ''}`;
+  const receipt = {
     lab, core, passed: failedCount === 0, total: results.length,
     failed: results.filter((r) => !r.ok).map((r) => r.name),
     at: new Date().toISOString(),
-  }, null, 2) + '\n');
+  };
+  writeFileSync(`${base}.json`, JSON.stringify(receipt, null, 2) + '\n');
+  // Sticky best result: once a lab passed, a later failing run (expired login, network, a live re-run) never downgrades
+  // it; only lastRunAt and lastRunPassed move. <LAB>.json above stays the latest run.
+  let prev = null;
+  try { prev = JSON.parse(readFileSync(`${base}.best.json`, 'utf8')); } catch { /* first run or unreadable */ }
+  const kept = prev?.passed === true;
+  const best = kept && !receipt.passed
+    ? { lab, core, passed: true, total: prev.total, failed: [], at: prev.at, firstPassAt: prev.firstPassAt ?? prev.at }
+    : { ...receipt, firstPassAt: receipt.passed ? (kept ? prev.firstPassAt ?? prev.at : receipt.at) : null };
+  writeFileSync(`${base}.best.json`, JSON.stringify({ ...best, lastRunAt: receipt.at, lastRunPassed: receipt.passed }, null, 2) + '\n');
 } catch { /* a receipt must never change the check */ }
 process.exit(failedCount ? 1 : 0);
