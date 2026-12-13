@@ -18,6 +18,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "gate": "npm run --silent lint && npm run --silent typecheck",
+    "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
     "trace": "node scripts/agent-trace.mjs",
     "rtm": "node scripts/rtm.mjs",
     "review": "node scripts/review.mjs",
