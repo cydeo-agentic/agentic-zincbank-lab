@@ -22,10 +22,12 @@ Instead of building heavy backend servers, give your QA agent ONE lean read-only
 3. Also confirm your live **ZincTM MCP** connection works (`npm run connect`).
 
 ## Core Lab 2 · A/B Skill Proof (`prove-a-defect`)
-1. First run a real ZincBank area that catches a live bug so you have fresh failure evidence (or reuse `sample-smoke`):
+1. Make sure the failure evidence exists. The MCP smoke check from Core Lab 1 writes `artifacts/status/sample-smoke.json` (one red `ZB-BILL-01` test with exact Expected and Actual values) when the file is missing:
    ```bash
-   npm run spec -- profile    # or use artifacts/status/sample-smoke.json
+   node scripts/mcp-smoke.mjs
+   cat artifacts/status/sample-smoke.json
    ```
+   *(The profile spec, `tests/profile.spec.ts`, is written in L06. Running it today would stop at the spec gate before any test runs.)*
 2. **Baseline (BEFORE your skill):**
    ```bash
    mkdir -p artifacts/L04
@@ -33,7 +35,7 @@ Instead of building heavy backend servers, give your QA agent ONE lean read-only
    npm run trace
    ```
 3. **Author your skill (`.agents/skills/prove-a-defect/SKILL.md`):** In `cydeo --qa`, draft the skill with clear frontmatter (`name: prove-a-defect`, trigger `description`), instructing the agent to call `evidence.read_failure_evidence` / read `artifacts/failures.md`, quote `PRD.md`, copy exact Expected/Actual + trace/screenshot paths, and NEVER edit tests. Add `"Skill(prove-a-defect)"` to `.qwen/settings.json` allow list.
-4. **Treatment (AFTER your skill):** Restart `cydeo` and run the exact same prompt:
+4. **Treatment (AFTER your skill):** Restart `cydeo` and give it the same defect task. The prompt is not word-for-word the baseline: it also names the evidence tool.
    ```bash
    cydeo -p "Use the evidence tool to inspect sample-smoke and write a ZincTM-ready defect report for ZB-BILL-01." > artifacts/L04/defect-after.md
    npm run trace
