@@ -96,3 +96,15 @@ test('negative control: an idea with no real rule, or with an invented test ID, 
   assert.match(line(r.stdout, 'idea 3 cites a real PRD.md rule'), /^PASS /);
   assert.equal(r.code, 1);
 });
+
+// Review fix B: every cited rule must exist in PRD.md (the pre-P0 strictness); ZB-XFER-01 is still not read as a rule.
+test('check:lab L01: an invented rule next to a real one fails and is named; a case ID next to a real rule passes', async () => {
+  const r = await l01Lab([
+    '## Idea 1: Real and invented', 'XFER-1 and XFER-99 with `login-submit`.', '',
+    '## Idea 2: Case ID', 'Case ZB-XFER-01 checks XFER-1 with `login-error`.', '',
+    '## Idea 3: Fine', 'AUTH-1 with `login-email-input`.', '',
+  ].join('\n'));
+  assert.match(line(r.stdout, 'idea 1 cites a real PRD.md rule'), /^FAIL .*XFER-99/);
+  assert.match(line(r.stdout, 'idea 2 cites a real PRD.md rule'), /^PASS /);
+  assert.match(line(r.stdout, 'idea 3 cites a real PRD.md rule'), /^PASS /);
+});
