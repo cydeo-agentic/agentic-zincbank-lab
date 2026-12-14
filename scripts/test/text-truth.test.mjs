@@ -108,3 +108,16 @@ test('check:lab L01: an invented rule next to a real one fails and is named; a c
   assert.match(line(r.stdout, 'idea 2 cites a real PRD.md rule'), /^PASS /);
   assert.match(line(r.stdout, 'idea 3 cites a real PRD.md rule'), /^PASS /);
 });
+
+// Review fix E: the agent may not write hooks/** (or .qwen/**), so a sheet that has students patch guard.sh must say "by hand".
+test('a sheet that has students patch hooks/guard.sh says they do it by hand in the editor', () => {
+  const bad = [];
+  for (const file of labDocs()) {
+    readFileSync(file, 'utf8').split('\n').forEach((l, i) => {
+      if (/hooks\/guard\.sh/.test(l) && /\b(patch|edit|fix|change|modify|rewrite|update)\b/i.test(l) && !/by hand|in the editor/i.test(l)) {
+        bad.push(`${relative(REPO, file)}:${i + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(bad, []);
+});

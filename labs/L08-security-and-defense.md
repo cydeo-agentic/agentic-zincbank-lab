@@ -15,7 +15,7 @@
    ```bash
    npm run security:agent
    ```
-   Patch any `FAIL` in `.qwen/settings.json` or `hooks/guard.sh` until `npm run security:agent` prints **ALL AGENT SECURITY CONTROLS VERIFIED (PASS)**.
+   Patch any `FAIL` yourself, by hand in the editor, in `.qwen/settings.json` or `hooks/guard.sh` (the agent is denied edits to `.qwen/**` and `hooks/**`), until `npm run security:agent` prints **ALL AGENT SECURITY CONTROLS VERIFIED (PASS)**.
 
 ## Core Lab 2 · App-Side Exploit PoCs on Live ZincBank (`RED → GREEN`)
 1. Inspect [`security/zincbank-security.spec.ts`](../security/zincbank-security.spec.ts) (or ask `exploit-writer` to extend it for `P28` CSV formula injection / `P04` double-submit).
