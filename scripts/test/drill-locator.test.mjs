@@ -74,3 +74,32 @@ test('negative control: a clean spec run has no Kind: line', async () => {
   assert.match(md, /Every test passed\./);
   assert.doesNotMatch(md, /Kind:/);
 });
+
+// Review fix F3: the stale ID belongs to the test(...) block that contains it; outside any test it is "near <file:line>".
+const HELPER_SPEC = `import { expect, open, test } from '../../../fixtures';
+
+test('L02-01 first', async ({ page }) => {
+  await open(page, '/login');
+  await expect(page.getByTestId('login-error')).toHaveCount(0);
+});
+
+async function submit(page) {
+  await page.getByTestId('login-signin-button').click();
+}
+
+test('L02-02 second', async ({ page }) => {
+  await open(page, '/login');
+  await submit(page);
+  await expect(page.getByTestId('login-signin-button')).toBeVisible();
+});
+`;
+
+test('a stale ID in a helper between two tests is reported near its line, not under the test above it', async () => {
+  const s = drillLab(HELPER_SPEC);
+  assert.equal((await s.node('spec.mjs', ['L02'])).code, 1);
+  const md = s.read('artifacts/failures.md');
+  assert.match(md, /^## .*near tests\/lab\/L02\/login-gate\.spec\.ts:9\b/m, md);
+  assert.doesNotMatch(md, /^## L02-01 first$/m, 'the helper line was blamed on the test above it');
+  assert.match(md, /^## L02-02 second$/m, 'the use inside the second test is attributed to it');
+  assert.match(md, /^- File: tests\/lab\/L02\/login-gate\.spec\.ts:15$/m);
+});

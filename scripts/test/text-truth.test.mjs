@@ -121,3 +121,15 @@ test('a sheet that has students patch hooks/guard.sh says they do it by hand in 
   }
   assert.deepEqual(bad, []);
 });
+
+// Review fix F2: idea headings that counted before P0 still count (## Idea1, ## **Idea 2**, ## Test idea 3); ## Notes does not.
+test('check:lab L01 keeps counting idea headings that passed before, but not ## Notes', async () => {
+  const r = await l01Lab([
+    '## Idea1: one', 'XFER-1 with `login-submit`.', '',
+    '## **Idea 2**: two', 'AUTH-1 with `login-error`.', '',
+    '## Test idea 3', 'XFER-3 with `login-email-input`.', '',
+    '## Notes', 'Nothing here.', '',
+  ].join('\n'));
+  assert.match(line(r.stdout, 'at least 3 cited test ideas'), /^PASS .*\(3 found\)/);
+  assert.doesNotMatch(r.stdout, /idea 4 /);
+});

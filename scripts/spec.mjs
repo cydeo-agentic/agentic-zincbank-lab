@@ -121,8 +121,8 @@ function checkSpecFile(file, expectedCases = null) {
   // 2. Contract
   const stale = (index, id) => {
     const line = src.slice(0, index).split('\n').length;
-    const owner = parsed.tests.filter((t) => t.line <= line).at(-1);
-    locatorStops.push({ file, line, id, test: owner?.title ?? '(outside any test)', problem: problems.at(-1) });
+    const owner = parsed.tests.find((t) => t.line <= line && line <= t.endLine); // the test(...) block that contains it
+    locatorStops.push({ file, line, id, test: owner?.title ?? null, problem: problems.at(-1) });
   };
   for (const m of src.matchAll(/getByTestId\(\s*(['"`])([^'"`]*?)\1?\s*\)/g)) {
     const raw = m[2];
@@ -237,12 +237,13 @@ if (problems.length) {
     // Nothing ran, but a stale test ID is a locator failure: record it so failure-investigator and test-healer see it.
     // (failures.prev.md is left alone: only a green run writes it.)
     const seen = new Set();
-    const stops = locatorStops.filter((l) => !seen.has(`${l.file}|${l.test}|${l.id}`) && seen.add(`${l.file}|${l.test}|${l.id}`));
+    const keyOf = (l) => `${l.file}|${l.test ?? l.line}|${l.id}`;
+    const stops = locatorStops.filter((l) => !seen.has(keyOf(l)) && seen.add(keyOf(l)));
     const other = problems.filter((p) => !locatorStops.some((l) => l.problem === p));
     const md = [`# ZincBank run ${runId} (${label})`, '',
       `GATE STOPPED: nothing ran. ${stops.length} test(s) use a test ID that is not in .cydeo/contract.md. Files: ${targets.join(', ')}`, ''];
     for (const l of stops) {
-      md.push(`## ${l.test}`, '', `- File: ${l.file}:${l.line}`, '- Status: stopped by the spec gate before it ran',
+      md.push(`## ${l.test ?? `Stale test ID near ${l.file}:${l.line} (outside any test)`}`, '', `- File: ${l.file}:${l.line}`, '- Status: stopped by the spec gate before it ran',
         '- Kind: **locator** (test ID not in .cydeo/contract.md; likely stale test ID)',
         `- Stale test ID: \`${l.id}\``, `- Closest contract IDs: ${closestIds(l.id).map((c) => `\`${c}\``).join(', ') || '(none)'}`, `- Gate: ${l.problem}`, '');
     }

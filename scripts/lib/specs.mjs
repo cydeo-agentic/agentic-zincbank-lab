@@ -117,7 +117,7 @@ export function parseSpec(file) {
         if (chain.join('.') === 'test.describe.configure' && /retries/.test(node.arguments[0]?.getText(sf) ?? '')) out.hiders.push({ call: 'test.describe.configure({ retries })', line: lineOf(node) });
         if (chain.length === 1 && node.arguments.length >= 2) {
           const title = literalsOf(node.arguments[0], sf, consts)[0] ?? node.arguments[0].getText(sf);
-          opened = { title, caseId: title.match(CASE_ID_RE)?.[0]?.toUpperCase() ?? null, line: lineOf(node), assertions: [], testIds: [] };
+          opened = { title, caseId: title.match(CASE_ID_RE)?.[0]?.toUpperCase() ?? null, line: lineOf(node), endLine: sf.getLineAndCharacterOfPosition(node.getEnd()).line + 1, assertions: [], testIds: [] };
           out.tests.push(opened);
           stack.push(opened);
         }

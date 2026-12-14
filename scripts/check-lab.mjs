@@ -48,7 +48,8 @@ function l01() {
   }
   const ideas = read('artifacts/L01/test-ideas.md');
   check('artifacts/L01/test-ideas.md exists (grounded run)', Boolean(ideas));
-  const blocks = ideas.split(/^## /m).slice(1).filter((b) => /^Idea\b/i.test(b)); // other ## headings are not ideas
+  // Ideas are "## " sections whose heading mentions an idea (## Idea 1, ## Idea1, ## **Idea 1**, ## Test idea 1); ## Notes is not.
+  const blocks = ideas.split(/^## /m).slice(1).filter((b) => /\bidea/i.test(b.split('\n')[0]));
   check('at least 3 cited test ideas (## Idea ...)', blocks.length >= 3, `${blocks.length} found`);
   blocks.forEach((b, i) => {
     const ids = ticks(b).filter(isTestId);

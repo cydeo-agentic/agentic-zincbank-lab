@@ -68,3 +68,19 @@ test('negative control: an existing valid proof is never replaced', async () => 
     assert.equal(readFileSync(s.proof, 'utf8'), mine, `${gate} run replaced the proof`);
   }
 });
+
+// Review fix F1: gate:prove accepts the same proof pattern check:lab L02 does (/no-wait-for-timeout|waitForTimeout/).
+test('a capture that names waitForTimeout (which check:lab accepts) counts as a proof, kept or written', async () => {
+  const kept = sandbox();
+  mkdirSync(join(kept.dir, 'artifacts', 'L02'), { recursive: true });
+  const mine = 'tests/x.spec.ts  6:3  error  Unexpected use of page.waitForTimeout()\n';
+  writeFileSync(kept.proof, mine);
+  const r1 = await kept.prove('clean');
+  assert.equal(r1.code, 0, r1.out);
+  assert.equal(readFileSync(kept.proof, 'utf8'), mine);
+  const fresh = sandbox();
+  writeFileSync(join(fresh.dir, 'gates', 'mentions.mjs'), "console.log('6:3  error  Unexpected use of page.waitForTimeout()');\nprocess.exit(1);\n");
+  const r2 = await fresh.prove('mentions');
+  assert.equal(r2.code, 0, r2.out);
+  assert.match(readFileSync(fresh.proof, 'utf8'), /waitForTimeout/);
+});

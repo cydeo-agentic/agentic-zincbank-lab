@@ -2,7 +2,8 @@
 /**
  * L02 proof that the deterministic gate blocked a fixed wait. Run: npm run gate:prove
  * Runs `npm run gate` and shows its output. Saves that output to artifacts/L02/gate-blocked.txt only when the gate
- * failed AND named playwright/no-wait-for-timeout. A proof you already have is never replaced.
+ * failed AND named playwright/no-wait-for-timeout (or waitForTimeout, as check:lab L02 accepts). A proof you already have
+ * is never replaced.
  * Exit 0 when a valid proof exists after the run, 1 otherwise (with a one-line reason).
  * (`npm run gate 2>&1 | tee ...` rewrote the file on every run, so one clean re-run erased the proof.)
  * LAB_TEST_GATE_CMD replaces `npm run gate`; it exists for the lab's own unit tests only.
@@ -13,7 +14,7 @@ import { dirname } from 'node:path';
 
 const PROOF = 'artifacts/L02/gate-blocked.txt';
 const RULE = 'no-wait-for-timeout';
-const isProof = (text) => text.includes(RULE);
+const isProof = (text) => /no-wait-for-timeout|waitForTimeout/.test(text); // the same pattern check:lab L02 accepts
 const hadProof = existsSync(PROOF) && isProof(readFileSync(PROOF, 'utf8'));
 
 const testCmd = process.env.LAB_TEST_GATE_CMD;
