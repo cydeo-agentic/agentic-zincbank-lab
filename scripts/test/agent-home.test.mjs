@@ -137,3 +137,50 @@ test('env helpers: realHome, isAgentShell, withBrowsersPath', async () => {
   assert.equal(input.PLAYWRIGHT_BROWSERS_PATH, undefined, 'must not mutate its input');
   assert.equal(lib.withBrowsersPath({ ...input, PLAYWRIGHT_BROWSERS_PATH: '/ms-playwright' }).PLAYWRIGHT_BROWSERS_PATH, '/ms-playwright');
 });
+
+// Review fix C: outside the agent the env is left alone, so Playwright's own rules (XDG_CACHE_HOME, LOCALAPPDATA) apply.
+async function spawnedBrowsersPath(script, args, homeEnv, prepare) {
+  const lab = labCopy('browsers-normal');
+  prepare(lab);
+  const log = join(lab, 'fake.log');
+  const report = join(lab, 'report.json');
+  writeFileSync(report, JSON.stringify(pwReport([{ title: 'L02-01 Empty sign-in rejected with deterministic error (AUTH-1)', file: 'lab/L02/login-gate.spec.ts', status: 'passed' }])));
+  await runNode(script, args, { cwd: lab, env: cleanEnv({ ...homeEnv, PATH: `${fakePlaywright(lab)}:${process.env.PATH}`, FAKE_PW_REPORT: report, FAKE_LOG: log }) });
+  return readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+}
+
+test('outside the agent no browsers path is forced (unit)', async () => {
+  const lib = await envLib();
+  assert.equal(lib.withBrowsersPath({ HOME: '/home/codespace' }).PLAYWRIGHT_BROWSERS_PATH, undefined);
+  assert.equal(lib.withBrowsersPath({ HOME: '/home/codespace', CYDEO_REAL_HOME: '/home/codespace', XDG_CACHE_HOME: '/xdg' }).PLAYWRIGHT_BROWSERS_PATH, undefined);
+  assert.equal(lib.withBrowsersPath({ HOME: '/r/.cydeo/qwen-home', CYDEO_REAL_HOME: '/r' }, { platform: 'linux' }).PLAYWRIGHT_BROWSERS_PATH, '/r/.cache/ms-playwright');
+});
+
+test('outside the agent spec.mjs and the check:lab L01 smoke run leave PLAYWRIGHT_BROWSERS_PATH unset', async () => {
+  const { real } = fakeHomes();
+  const home = { HOME: real, CYDEO_REAL_HOME: real };
+  const spec = await spawnedBrowsersPath('scripts/spec.mjs', ['L02'], home, (lab) => {
+    mkdirSync(join(lab, 'tests', 'lab', 'L02'), { recursive: true });
+    writeFileSync(join(lab, 'tests', 'lab', 'L02', 'login-gate.spec.ts'), L02_SPEC);
+  });
+  assert.equal(spec[0].PLAYWRIGHT_BROWSERS_PATH, null);
+  const lab01 = await spawnedBrowsersPath('scripts/check-lab.mjs', ['L01'], home, (lab) => {
+    mkdirSync(join(lab, 'artifacts', 'L01'), { recursive: true });
+    writeFileSync(join(lab, 'artifacts', 'L01', 'prediction.md'), '- `login-email`\n');
+    writeFileSync(join(lab, 'artifacts', 'L01', 'test-ideas.md'), '## Idea 1: x\n`login-submit` AUTH-1\n');
+  });
+  assert.equal(lab01.find((c) => c.argv.join(' ') === 'run test:smoke').PLAYWRIGHT_BROWSERS_PATH, null);
+});
+
+test('outside the agent doctor resolves Chromium exactly as Playwright does on its own', async (t) => {
+  const srv = await aiLabMock();
+  t.after(() => srv.close());
+  const lab = labCopy('doctor-own-rules');
+  const { real } = fakeHomes();
+  const env = cleanEnv({ HOME: real, CYDEO_REAL_HOME: real, XDG_CACHE_HOME: join(real, 'xdg-cache'), BASE_URL: srv.url, ZINCTM_URL: srv.url });
+  const own = (await run(process.execPath, ['-e', "import('@playwright/test').then((m) => console.log(m.chromium.executablePath()))"], { cwd: lab, env })).stdout.trim();
+  await runNode('scripts/doctor.mjs', [], { cwd: lab, env });
+  const chromium = JSON.parse(readFileSync(join(lab, 'artifacts', 'doctor.json'), 'utf8')).results.find((x) => x.name === 'Chromium installed');
+  assert.equal(chromium.detail, `not found at ${own}`);
+  assert.doesNotMatch(chromium.detail, /undefined/);
+});

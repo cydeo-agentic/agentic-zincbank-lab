@@ -63,8 +63,11 @@ export function browsersPathFor(home = realHome(), platform = process.platform) 
   return platform === 'darwin' ? join(home, 'Library', 'Caches', 'ms-playwright') : join(home, '.cache', 'ms-playwright');
 }
 
-/** A copy of env with PLAYWRIGHT_BROWSERS_PATH pointing at the real home's browsers, unless it is already set. */
+/**
+ * A copy of env. Inside the agent it also points PLAYWRIGHT_BROWSERS_PATH at the real home's browsers, unless already set.
+ * Outside the agent nothing changes, so Playwright's own rules apply (XDG_CACHE_HOME, LOCALAPPDATA, its macOS default).
+ */
 export function withBrowsersPath(env = process.env, { home, platform } = {}) {
-  if (env.PLAYWRIGHT_BROWSERS_PATH) return { ...env };
+  if (env.PLAYWRIGHT_BROWSERS_PATH || !isAgentShell(env)) return { ...env };
   return { ...env, PLAYWRIGHT_BROWSERS_PATH: browsersPathFor(home ?? realHome(env), platform) };
 }

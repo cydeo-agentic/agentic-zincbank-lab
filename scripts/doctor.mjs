@@ -20,8 +20,10 @@ const env = { ...readEnv(), ...process.env };
 const BASE = env.BASE_URL ?? 'https://zincbank.cydeo.io';
 const IN_CODESPACE = process.env.CODESPACES === 'true';
 const IN_AGENT = isAgentShell();
-// Before Playwright loads: it reads PLAYWRIGHT_BROWSERS_PATH once, and the MCP probe below inherits it.
-if (!process.env.PLAYWRIGHT_BROWSERS_PATH) process.env.PLAYWRIGHT_BROWSERS_PATH = withBrowsersPath(process.env).PLAYWRIGHT_BROWSERS_PATH;
+// Before Playwright loads: it reads PLAYWRIGHT_BROWSERS_PATH once, and the MCP probe below inherits it. Set only inside the
+// agent (withBrowsersPath leaves it unset outside); never assign undefined, which process.env would store as "undefined".
+const agentBrowsers = withBrowsersPath(process.env).PLAYWRIGHT_BROWSERS_PATH;
+if (agentBrowsers) process.env.PLAYWRIGHT_BROWSERS_PATH = agentBrowsers;
 const results = [];
 const record = (name, status, detail, fix) => results.push({ name, status, detail, fix: status === 'PASS' ? undefined : fix });
 
