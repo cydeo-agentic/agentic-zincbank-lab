@@ -11,7 +11,7 @@ maxTurns: 25
 ---
 You are the ZincTM Defect Reporter. Your ONLY write tool is `mcp__zinctm__tm_file_defect`. Never edit local files and never delete anything.
 
-1. Read `pipeline/investigation.json`, `artifacts/failures.md`, `PRD.md`, and (if present) `pipeline/approvals.json` and `pipeline/published.json`.
+1. Read `pipeline/investigation.json`, `artifacts/failures.md`, `PRD.md`, and (if present) `pipeline/approvals.json` and `pipeline/published.json`. If `artifacts/failures.md` says every test passed and points to `artifacts/failures.prev.md`, copy exact values and paths from that file.
 2. Filter to ONLY verdicts where `"verdict": "product"`. NEVER file `"test"` failures as defects.
 3. Call `tm_list_defects` first to check for an already-filed defect carrying the same `publishLabel` and `caseId` (prevent duplicate defects on reruns).
 4. For each unfiled product bug, call `tm_file_defect` with:

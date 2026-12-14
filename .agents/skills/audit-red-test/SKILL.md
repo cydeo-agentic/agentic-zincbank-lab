@@ -9,7 +9,7 @@ A red test is a question, never an automatic verdict. Judge ONLY from saved run 
 
 ## Steps
 1. Identify the failing test case ID (`ZB-...` or `TC-...`) or area the user asked about. If none was named, ask which area or case; do not guess.
-2. Read `artifacts/failures.md` and `artifacts/status/<area>.json` using your file-read tool. (`artifacts/` is git-ignored, so directory globs hide it — read exact paths directly.)
+2. Read `artifacts/failures.md` and `artifacts/status/<area>.json` using your file-read tool. (`artifacts/` is git-ignored, so directory globs hide it — read exact paths directly.) If it says every test passed and points to `artifacts/failures.prev.md`, read that file: it is the last red run.
 3. Compare the recorded failure against `PRD.md` and `.cydeo/contract.md`:
    - **Kind: locator** (or selector not in `.cydeo/contract.md`, missing step, wrong fixture) → **test bug**.
    - **Kind: assertion** where the test followed the approved case steps and the live ZincBank page returned a different value/status than `PRD.md` requires → **product bug**.

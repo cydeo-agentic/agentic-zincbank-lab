@@ -58,9 +58,15 @@ mkdirSync(join(OUT_DIR, 'history'), { recursive: true });
 
 const FAILURES = join(OUT_DIR, 'failures.md');
 const PREV_FAILURES = join(OUT_DIR, 'failures.prev.md');
-/** Before failures.md loses its failure triage (a green run), keep that triage in failures.prev.md. */
+/**
+ * Only a green run calls this: before failures.md loses a real run's failure triage, keep it in failures.prev.md.
+ * A gate-stop file (nothing ran) is never copied, and gate stops never touch failures.prev.md, so an earlier
+ * assertion triage survives any number of gate stops.
+ */
 function keepTriage() {
-  if (existsSync(FAILURES) && /^- Kind: /m.test(readFileSync(FAILURES, 'utf8'))) copyFileSync(FAILURES, PREV_FAILURES);
+  if (!existsSync(FAILURES)) return;
+  const text = readFileSync(FAILURES, 'utf8');
+  if (/^- Kind: /m.test(text) && !/^GATE STOPPED:/m.test(text)) copyFileSync(FAILURES, PREV_FAILURES);
 }
 
 const runId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -229,7 +235,7 @@ if (problems.length) {
   save();
   if (locatorStops.length) {
     // Nothing ran, but a stale test ID is a locator failure: record it so failure-investigator and test-healer see it.
-    keepTriage();
+    // (failures.prev.md is left alone: only a green run writes it.)
     const seen = new Set();
     const stops = locatorStops.filter((l) => !seen.has(`${l.file}|${l.test}|${l.id}`) && seen.add(`${l.file}|${l.test}|${l.id}`));
     const other = problems.filter((p) => !locatorStops.some((l) => l.problem === p));
@@ -325,7 +331,7 @@ if (!failed.length) {
   lines.push('Every test passed.', '');
   if (existsSync(PREV_FAILURES)) {
     const head = readFileSync(PREV_FAILURES, 'utf8').match(/^# ZincBank run (\S+) \((.+)\)/m);
-    lines.push(`The last failure triage${head ? ` (run ${head[1]}, ${head[2]})` : ''} is kept in ${PREV_FAILURES}: read it for the red tests.`, '');
+    lines.push(`The last failure triage${head ? ` (area ${head[2]}, run ${head[1]})` : ''} is kept in ${PREV_FAILURES}: read it for the red tests.`, '');
   }
 }
 writeFileSync(histPath, JSON.stringify(hist, null, 2) + '\n');
