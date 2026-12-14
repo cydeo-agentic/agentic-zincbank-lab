@@ -84,3 +84,34 @@ test('negative control: <LAB>.json keeps its shape and always reflects the lates
   assert.equal(last.passed, false);
   assert.ok(last.failed.length > 0);
 });
+
+// Review fix A: students who passed before best.json existed have only <LAB>.json. A failing re-run must not lose that pass.
+test('a pass from before the update (old <LAB>.json, no best file) survives a failing re-run', async () => {
+  const s = l00Sandbox();
+  mkdirSync(join(s.dir, 'artifacts', 'check-lab'), { recursive: true });
+  const old = { lab: 'L00', core: false, passed: true, total: 2, failed: [], at: '2026-12-10T15:00:00.000Z' };
+  writeFileSync(join(s.dir, 'artifacts', 'check-lab', 'L00.json'), JSON.stringify(old));
+  s.doctor('FAIL');
+  assert.equal((await s.check()).code, 1);
+  const best = s.receipt('L00.best.json');
+  assert.equal(best.passed, true, 'the earlier pass was lost');
+  assert.equal(best.firstPassAt, old.at);
+  assert.equal(best.at, old.at);
+  assert.equal(best.total, old.total);
+  assert.equal(best.lastRunPassed, false);
+  assert.equal(s.receipt('L00.json').passed, false, '<LAB>.json still shows the latest run');
+});
+
+test('control: no old receipt (or an old failing one) and a failing run -> best.passed false', async () => {
+  const s = l00Sandbox();
+  s.doctor('FAIL');
+  await s.check();
+  assert.equal(s.receipt('L00.best.json').passed, false);
+  const t = l00Sandbox();
+  mkdirSync(join(t.dir, 'artifacts', 'check-lab'), { recursive: true });
+  writeFileSync(join(t.dir, 'artifacts', 'check-lab', 'L00.json'), JSON.stringify({ lab: 'L00', core: false, passed: false, total: 2, failed: ['x'], at: '2026-12-10T15:00:00.000Z' }));
+  t.doctor('FAIL');
+  await t.check();
+  assert.equal(t.receipt('L00.best.json').passed, false);
+  assert.equal(t.receipt('L00.best.json').firstPassAt, null);
+});

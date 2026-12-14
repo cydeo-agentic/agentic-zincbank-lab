@@ -241,6 +241,8 @@ console.log(`\n${failedCount ? `${failedCount} missing. Fix and re-run.` : 'All 
 try {
   mkdirSync('artifacts/check-lab', { recursive: true });
   const base = `artifacts/check-lab/${lab}${core ? '-core' : ''}`;
+  let before = null; // the previous run's receipt, read before it is overwritten
+  try { before = JSON.parse(readFileSync(`${base}.json`, 'utf8')); } catch { /* first run or unreadable */ }
   const receipt = {
     lab, core, passed: failedCount === 0, total: results.length,
     failed: results.filter((r) => !r.ok).map((r) => r.name),
@@ -251,6 +253,8 @@ try {
   // it; only lastRunAt and lastRunPassed move. <LAB>.json above stays the latest run.
   let prev = null;
   try { prev = JSON.parse(readFileSync(`${base}.best.json`, 'utf8')); } catch { /* first run or unreadable */ }
+  // Passed before best.json existed (only <LAB>.json then): seed the best result from that pass so it is not lost.
+  if (!prev && before?.passed === true) prev = { ...before, firstPassAt: before.at };
   const kept = prev?.passed === true;
   const best = kept && !receipt.passed
     ? { lab, core, passed: true, total: prev.total, failed: [], at: prev.at, firstPassAt: prev.firstPassAt ?? prev.at }
