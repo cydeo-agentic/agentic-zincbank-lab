@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deterministic Lab Proof Checker (L00 through L08).
- * Run: npm run check:lab -- <L00|L01|L02|L03|L04|L05|L06|L07|L08> [--core]
+ * Deterministic Lab Proof Checker (L00 through L10).
+ * Run: npm run check:lab -- <L00|L01|L02|L03|L04|L05|L06|L07|L08|L09|L10> [--core]
  * Reads ONLY independent system/runtime artifacts (doctor.json, agent traces, AST spec checks,
  * hooks.log, ZincTM API) — never trusts an agent's prose summary.
  */
@@ -229,7 +229,162 @@ function l08() {
   check('KIT-README.md exists with STAR battlecards', kit.length >= 300 && /STAR|Situation/i.test(kit));
 }
 
-const LABS = { L00: l00, L01: l01, L02: l02, L03: l03, L04: l04, L05: l05, L06: l06, L07: l07, L08: l08 };
+async function l09() {
+  const files = specFiles('tests/api');
+  check('API spec(s) exist in tests/api/ (*.spec.ts)', files.length > 0, files.length ? files.join(', ') : 'none found');
+  if (files.length) {
+    const parsed = files.map(parseSpec);
+    const unsafe = parsed.flatMap((p) => unsafeReasons(p).map((r) => `${p.file}: ${r}`));
+    const waits = parsed.flatMap((p) => p.waits.map((w) => `${p.file}:${w.line} ${w.call}`));
+    const hiders = parsed.flatMap((p) => p.hiders.map((h) => `${p.file}:${h.line} ${h.call}`));
+    const issues = [...unsafe, ...waits, ...hiders];
+    check('API specs pass safety, no-fixed-waits, and no-hiders checks', issues.length === 0, issues.join('; ') || 'clean');
+
+    const src = files.map(read).join('\n');
+    check('API specs test Idempotency-Key header behavior', /Idempotency-Key/i.test(src), /Idempotency-Key/i.test(src) ? 'found' : 'missing Idempotency-Key');
+
+    const negMatches = [...new Set(src.match(/\b(?:401|404|UNAUTHENTICATED|NOT_FOUND|INVALID_AMOUNT|INSUFFICIENT_FUNDS)\b/g) ?? [])];
+    check(
+      'API specs test negative status (401/404 or INVALID_AMOUNT/INSUFFICIENT_FUNDS)',
+      negMatches.length > 0,
+      negMatches.join(', ') || 'none found',
+    );
+
+    const cited = citedRules(src);
+    const invented = cited.filter((r) => !rules.has(r));
+    check(
+      'API specs cite real PRD.md rules (zero invented rules)',
+      cited.length > 0 && invented.length === 0,
+      invented.length ? `not in PRD.md: ${invented.join(', ')}` : cited.join(', ') || 'none',
+    );
+
+    const gate = spawnSync('npm', ['run', 'gate'], { encoding: 'utf8' });
+    check('npm run gate passes (0 lint + 0 typecheck errors)', gate.status === 0);
+  }
+
+  const reportRes = readAgentJson('artifacts/L09/api-report.json');
+  const reportValid = !reportRes.error && reportRes.data !== null && typeof reportRes.data === 'object';
+  const apiDefects = defectsOf(readAgentJson('pipeline/api-defects.json').data);
+  check(
+    'API execution report (artifacts/L09/api-report.json) or filed defects (pipeline/api-defects.json) exists',
+    reportValid || apiDefects.length > 0,
+    [
+      reportValid ? 'artifacts/L09/api-report.json' : null,
+      apiDefects.length ? `pipeline/api-defects.json (${apiDefects.map((d) => d.key ?? d.defectId).join(', ')})` : null,
+    ].filter(Boolean).join('; ') || 'missing valid artifacts/L09/api-report.json or pipeline/api-defects.json',
+  );
+
+  if (!core) {
+    check('pipeline/api-defects.json records >= 1 API defect filed in ZincTM', apiDefects.length > 0, apiDefects.map((d) => d.key ?? d.defectId).join(', ') || 'missing');
+    const z = await zinctmSession();
+    check('ZincTM confirms filed API defect(s)', z.ok, z.ok ? '' : `${z.step}: ${z.why}`);
+    if (z.ok) {
+      const defects = (await z.get('/api/defects')).data?.defects ?? [];
+      const found = defects.filter((d) => apiDefects.some((f) => f.defectId === d.id || f.key === d.key));
+      check('filed API defect exists in live ZincTM', found.length > 0, found.map((d) => d.key).join(', ') || 'not found');
+    }
+  }
+}
+
+const NON_RULE_PREFIX = new Set([
+  'UTF', 'ISO', 'SHA', 'HTTP', 'HTTPS', 'RFC', 'CVE', 'CWE', 'OWASP',
+  'TC', 'PR', 'GH', 'NODE', 'ES', 'CSS', 'HTML', 'TLS', 'SSL', 'JWT',
+  'SQL', 'CSV', 'PDF', 'JSON', 'YAML', 'UUID',
+]);
+function extractCapstoneRules(text) {
+  const found = new Set();
+  for (const m of String(text ?? '').matchAll(/(?<![\w-])([A-Z]{2,8}-\d{1,3})\b/g)) {
+    const prefix = m[1].split('-')[0];
+    if (!NON_RULE_PREFIX.has(prefix)) found.add(m[1]);
+  }
+  return found;
+}
+
+function l10() {
+  const prd = read('capstone/PRD.md');
+  const capRules = extractCapstoneRules(prd);
+  check(
+    'capstone/PRD.md exists with >= 5 canonical rule IDs',
+    Boolean(prd) && capRules.size >= 5,
+    `${capRules.size} rule(s)${capRules.size ? `: ${[...capRules].slice(0, 8).join(', ')}` : ''}`,
+  );
+
+  const contract = read('capstone/contract.md');
+  const hasTestIds = /data-testid|`[a-z0-9]+(?:-[a-z0-9]+)+`/.test(contract);
+  const hasApi = /\/api\/|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\//i.test(contract);
+  check(
+    'capstone/contract.md exists with data-testid and API contract',
+    contract.length >= 200 && hasTestIds && hasApi,
+    !contract ? 'missing' : `${contract.length} chars, testIds=${hasTestIds}, api=${hasApi}`,
+  );
+
+  const plan = read('capstone/SESSION-PLAN.md');
+  const planSections = (plan.match(/^#{2,3}\s+/gm) ?? []).length;
+  check(
+    'capstone/SESSION-PLAN.md exists with session-sized slices',
+    plan.length >= 150 && (planSections >= 2 || /session|slice/i.test(plan)),
+    !plan ? 'missing' : `${plan.length} chars, ${planSections} section(s)`,
+  );
+
+  const capSpecs = specFiles('capstone/tests');
+  const uiSpecs = capSpecs.filter((f) => /(?:^|[/_-])(?:ui|e2e)(?:[/_.-])/i.test(f)
+    || (!/(?:^|[/_-])(?:api|sec|security)(?:[/_.-])/i.test(f) && /getByTestId\s*\(/.test(read(f))));
+  const apiSpecs = capSpecs.filter((f) => /(?:^|[/_-])api(?:[/_.-])/i.test(f));
+  const secSpecs = capSpecs.filter((f) => /(?:^|[/_-])(?:sec|security)(?:[/_.-])/i.test(f));
+
+  check('capstone/tests/ includes UI spec(s)', uiSpecs.length > 0, uiSpecs.join(', ') || 'none found');
+  check('capstone/tests/ includes API spec(s)', apiSpecs.length > 0, apiSpecs.join(', ') || 'none found');
+  check('capstone/tests/ includes security/auth spec(s)', secSpecs.length > 0, secSpecs.join(', ') || 'none found');
+
+  if (capSpecs.length) {
+    const parsed = capSpecs.map(parseSpec);
+    const waits = parsed.flatMap((p) => p.waits.map((w) => `${p.file}:${w.line} ${w.call}`));
+    const hiders = parsed.flatMap((p) => p.hiders.map((h) => `${p.file}:${h.line} ${h.call}`));
+    const issues = [...waits, ...hiders];
+    check('capstone/tests/ have zero fixed waits and zero failure hiders', issues.length === 0, issues.join('; ') || 'clean');
+
+    const rulesIn = (list) => [...extractCapstoneRules(list.map(read).join('\n'))].filter((r) => capRules.has(r));
+    const uiCited = rulesIn(uiSpecs);
+    const apiCited = rulesIn(apiSpecs);
+    const secCited = rulesIn(secSpecs);
+    const allCited = new Set([...uiCited, ...apiCited, ...secCited]);
+    check(
+      'capstone UI, API, and security specs cite capstone/PRD.md rules',
+      uiCited.length > 0 && apiCited.length > 0 && secCited.length > 0 && allCited.size >= 3,
+      `ui=[${uiCited.join(',')}] api=[${apiCited.join(',')}] sec=[${secCited.join(',')}] (${allCited.size} distinct)`,
+    );
+  } else {
+    check('capstone UI, API, and security specs cite capstone/PRD.md rules', false, 'no specs in capstone/tests/');
+  }
+
+  const wf = read('.github/workflows/capstone-gate.yml');
+  check(
+    '.github/workflows/capstone-gate.yml exists with CI test/gate jobs',
+    Boolean(wf) && /^\s*on:/m.test(wf) && /^\s*jobs:/m.test(wf) && /playwright|npm (?:run|test|ci)|gate|heal:check/i.test(wf),
+    wf ? `${wf.split('\n').length} lines` : 'missing',
+  );
+
+  const kit = read('capstone/KIT-README.md');
+  const battlecards = kit.match(/(?:battlecard|STAR|Situation)/gi) ?? [];
+  check(
+    'capstone/KIT-README.md exists (>= 300 chars with battlecards)',
+    kit.length >= 300 && battlecards.length >= 3,
+    !kit ? 'missing' : `${kit.length} chars, ${battlecards.length} battlecard/STAR marker(s)`,
+  );
+
+  if (!core) {
+    const deploy = read('capstone/DEPLOY.md');
+    const urls = deploy.match(/https:\/\/[^\s)>`"]+/gi) ?? [];
+    const liveUrls = urls.filter((u) => !/localhost|127\.0\.0\.1|example\.(?:com|org|invalid)/i.test(u));
+    check(
+      'capstone/DEPLOY.md exists with live deployment URL',
+      deploy.length >= 80 && liveUrls.length > 0,
+      !deploy ? 'missing' : liveUrls[0] ?? 'no live https:// URL found',
+    );
+  }
+}
+
+const LABS = { L00: l00, L01: l01, L02: l02, L03: l03, L04: l04, L05: l05, L06: l06, L07: l07, L08: l08, L09: l09, L10: l10 };
 if (!LABS[lab]) {
   console.log(`Usage: npm run check:lab -- <${Object.keys(LABS).join('|')}> [--core]`);
   process.exit(2);

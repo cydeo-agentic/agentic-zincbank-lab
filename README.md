@@ -51,7 +51,7 @@ PRD.md + .cydeo/contract.md + ZincTM
 | Simulate a broken UI locator refactor | `npm run drill` |
 | Prove healer never weakened an assertion | `npm run heal:check` |
 | Inspect what the agent really did | `npm run trace` |
-| Verify a lab's proof artifacts | `npm run check:lab -- <L00..L08>` |
+| Verify a lab's proof artifacts | `npm run check:lab -- <L00..L10>` |
 | Open HTML Playwright report (port 9323) | `npm run report` |
 | Fell behind in a lab | `npm run catchup -- <L02|L04|L05|L07>` |
 

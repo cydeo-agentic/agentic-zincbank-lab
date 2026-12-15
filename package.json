@@ -13,6 +13,7 @@
     "connect": "node --env-file-if-exists=.env scripts/connect.mjs",
     "test": "playwright test --project=chromium",
     "test:smoke": "playwright test tests/smoke --project=chromium",
+    "test:api": "playwright test tests/api --project=chromium",
     "report": "playwright show-report --host 0.0.0.0",
     "watch": "playwright test --ui-host=0.0.0.0 --ui-port=8080",
     "lint": "eslint . --max-warnings 0",

@@ -1,0 +1,61 @@
+transaction_id,date,account,merchant,category,type,amount_usd,amount_cents,memo
+ZB-TXN-202609-01,2026-09-01,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202609-02,2026-09-01,Checking ••4821,Valley Rent Portal,Housing,debit,-1850.00,-185000,Monthly apartment rent
+ZB-TXN-202609-03,2026-09-03,Checking ••4821,FreshMart Grocery,Groceries,debit,-94.32,-9432,Weekly grocery run
+ZB-TXN-202609-04,2026-09-04,Checking ••4821,CloudVault Backup Pro,Software,debit,-14.99,-1499,Auto-renew monthly cloud storage
+ZB-TXN-202609-05,2026-09-06,Checking ••4821,Corner Roasters Coffee,Dining,debit,-6.75,-675,Morning coffee
+ZB-TXN-202609-06,2026-09-07,Checking ••4821,Metro Transit Pass,Transport,debit,-48.00,-4800,Commuter rail reload
+ZB-TXN-202609-07,2026-09-09,Checking ••4821,Northside Electric Utility,Utilities,debit,-118.40,-11840,Monthly electric bill
+ZB-TXN-202609-08,2026-09-10,Checking ••4821,FreshMart Grocery,Groceries,debit,-76.18,-7618,Mid-month groceries
+ZB-TXN-202609-09,2026-09-11,Checking ••4821,StreamFlix Plus HD,Entertainment,debit,-22.99,-2299,Monthly streaming plan renewal
+ZB-TXN-202609-10,2026-09-13,Checking ••4821,Harbor Bistro Grill,Dining,debit,-42.80,-4280,Dinner with friends
+ZB-TXN-202609-11,2026-09-15,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202609-12,2026-09-16,Checking ••4821,Savings Vault Transfer,Transfers,debit,-500.00,-50000,Internal transfer to savings
+ZB-TXN-202609-13,2026-09-18,Checking ••4821,FitPulse Digital Pass,Fitness,debit,-39.00,-3900,Digital club membership autopay
+ZB-TXN-202609-14,2026-09-19,Checking ••4821,Oakwood Pharmacy,Shopping,debit,-28.45,-2845,Household essentials
+ZB-TXN-202609-15,2026-09-21,Checking ••4821,FreshMart Grocery,Groceries,debit,-112.04,-11204,Weekly grocery run
+ZB-TXN-202609-16,2026-09-22,Checking ••4821,City Fiber Internet,Utilities,debit,-65.00,-6500,Home broadband monthly bill
+ZB-TXN-202609-17,2026-09-24,Checking ••4821,Greenway Fuel Station,Transport,debit,-46.20,-4620,Fuel fill-up
+ZB-TXN-202609-18,2026-09-25,Checking ••4821,AudioBook Club Monthly,Media,debit,-16.95,-1695,Monthly credit bundle renewal
+ZB-TXN-202609-19,2026-09-27,Checking ••4821,Urban Goods Market,Shopping,debit,-63.50,-6350,Home supplies
+ZB-TXN-202609-20,2026-09-29,Checking ••4821,Midtown Noodle House,Dining,debit,-27.40,-2740,Takeout dinner
+ZB-TXN-202610-01,2026-10-01,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202610-02,2026-10-01,Checking ••4821,Valley Rent Portal,Housing,debit,-1850.00,-185000,Monthly apartment rent
+ZB-TXN-202610-03,2026-10-03,Checking ••4821,FreshMart Grocery,Groceries,debit,-108.65,-10865,Weekly grocery run
+ZB-TXN-202610-04,2026-10-04,Checking ••4821,CloudVault Backup Pro,Software,debit,-14.99,-1499,Auto-renew monthly cloud storage
+ZB-TXN-202610-05,2026-10-06,Checking ••4821,Corner Roasters Coffee,Dining,debit,-7.25,-725,Morning coffee
+ZB-TXN-202610-06,2026-10-07,Checking ••4821,Metro Transit Pass,Transport,debit,-52.00,-5200,Commuter rail reload
+ZB-TXN-202610-07,2026-10-09,Checking ••4821,Northside Electric Utility,Utilities,debit,-104.25,-10425,Monthly electric bill
+ZB-TXN-202610-08,2026-10-10,Checking ••4821,FreshMart Grocery,Groceries,debit,-84.90,-8490,Mid-month groceries
+ZB-TXN-202610-09,2026-10-11,Checking ••4821,StreamFlix Plus HD,Entertainment,debit,-22.99,-2299,Monthly streaming plan renewal
+ZB-TXN-202610-10,2026-10-13,Checking ••4821,Harbor Bistro Grill,Dining,debit,-38.50,-3850,Dinner with friends
+ZB-TXN-202610-11,2026-10-15,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202610-12,2026-10-16,Checking ••4821,Savings Vault Transfer,Transfers,debit,-500.00,-50000,Internal transfer to savings
+ZB-TXN-202610-13,2026-10-18,Checking ••4821,FitPulse Digital Pass,Fitness,debit,-39.00,-3900,Digital club membership autopay
+ZB-TXN-202610-14,2026-10-19,Checking ••4821,Oakwood Pharmacy,Shopping,debit,-19.80,-1980,Household essentials
+ZB-TXN-202610-15,2026-10-21,Checking ••4821,FreshMart Grocery,Groceries,debit,-96.70,-9670,Weekly grocery run
+ZB-TXN-202610-16,2026-10-22,Checking ••4821,City Fiber Internet,Utilities,debit,-65.00,-6500,Home broadband monthly bill
+ZB-TXN-202610-17,2026-10-24,Checking ••4821,Greenway Fuel Station,Transport,debit,-49.85,-4985,Fuel fill-up
+ZB-TXN-202610-18,2026-10-25,Checking ••4821,AudioBook Club Monthly,Media,debit,-16.95,-1695,Monthly credit bundle renewal
+ZB-TXN-202610-19,2026-10-27,Checking ••4821,Urban Goods Market,Shopping,debit,-79.99,-7999,Home supplies
+ZB-TXN-202610-20,2026-10-29,Checking ••4821,Midtown Noodle House,Dining,debit,-31.15,-3115,Takeout dinner
+ZB-TXN-202611-01,2026-11-01,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202611-02,2026-11-01,Checking ••4821,Valley Rent Portal,Housing,debit,-1850.00,-185000,Monthly apartment rent
+ZB-TXN-202611-03,2026-11-03,Checking ••4821,FreshMart Grocery,Groceries,debit,-89.40,-8940,Weekly grocery run
+ZB-TXN-202611-04,2026-11-04,Checking ••4821,CloudVault Backup Pro,Software,debit,-14.99,-1499,Auto-renew monthly cloud storage
+ZB-TXN-202611-05,2026-11-06,Checking ••4821,Corner Roasters Coffee,Dining,debit,-6.50,-650,Morning coffee
+ZB-TXN-202611-06,2026-11-07,Checking ••4821,Metro Transit Pass,Transport,debit,-45.00,-4500,Commuter rail reload
+ZB-TXN-202611-07,2026-11-09,Checking ••4821,Northside Electric Utility,Utilities,debit,-126.80,-12680,Monthly electric bill
+ZB-TXN-202611-08,2026-11-10,Checking ••4821,FreshMart Grocery,Groceries,debit,-92.15,-9215,Mid-month groceries
+ZB-TXN-202611-09,2026-11-11,Checking ••4821,StreamFlix Plus HD,Entertainment,debit,-22.99,-2299,Monthly streaming plan renewal
+ZB-TXN-202611-10,2026-11-13,Checking ••4821,Harbor Bistro Grill,Dining,debit,-51.20,-5120,Dinner with friends
+ZB-TXN-202611-11,2026-11-15,Checking ••4821,Payroll Direct Deposit,Income,credit,3200.00,320000,Biweekly employer payroll
+ZB-TXN-202611-12,2026-11-16,Checking ••4821,Savings Vault Transfer,Transfers,debit,-500.00,-50000,Internal transfer to savings
+ZB-TXN-202611-13,2026-11-18,Checking ••4821,FitPulse Digital Pass,Fitness,debit,-39.00,-3900,Digital club membership autopay
+ZB-TXN-202611-14,2026-11-19,Checking ••4821,Oakwood Pharmacy,Shopping,debit,-34.10,-3410,Household essentials
+ZB-TXN-202611-15,2026-11-21,Checking ••4821,FreshMart Grocery,Groceries,debit,-103.55,-10355,Weekly grocery run
+ZB-TXN-202611-16,2026-11-22,Checking ••4821,City Fiber Internet,Utilities,debit,-65.00,-6500,Home broadband monthly bill
+ZB-TXN-202611-17,2026-11-24,Checking ••4821,Greenway Fuel Station,Transport,debit,-43.90,-4390,Fuel fill-up
+ZB-TXN-202611-18,2026-11-25,Checking ••4821,AudioBook Club Monthly,Media,debit,-16.95,-1695,Monthly credit bundle renewal
+ZB-TXN-202611-19,2026-11-27,Checking ••4821,Urban Goods Market,Shopping,debit,-54.25,-5425,Home supplies
+ZB-TXN-202611-20,2026-11-29,Checking ••4821,Midtown Noodle House,Dining,debit,-29.80,-2980,Takeout dinner

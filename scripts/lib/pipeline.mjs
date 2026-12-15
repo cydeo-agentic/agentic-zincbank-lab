@@ -23,6 +23,7 @@ export const LAB_AGENTS = {
   L06: ['automation-engineer', 'failure-investigator', 'defect-reporter'],
   L07: ['failure-investigator', 'test-healer'],
   L08: ['sec-auditor', 'exploit-writer'],
+  L09: ['automation-engineer', 'failure-investigator', 'defect-reporter'],
 };
 
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '');

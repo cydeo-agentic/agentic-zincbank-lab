@@ -137,10 +137,10 @@ export function parseSpec(file) {
   return out;
 }
 
-const ALLOWED_IMPORTS = new Set(['@playwright/test', '../fixtures', '../../fixtures', '../../../fixtures']);
+const ALLOWED_IMPORTS = new Set(['@playwright/test', 'zod', '../fixtures', '../../fixtures', '../../../fixtures']);
 export function unsafeReasons(parsed) {
   const reasons = [];
-  for (const m of parsed.imports) if (!ALLOWED_IMPORTS.has(m)) reasons.push(`imports "${m}" (a spec may import only from '../fixtures' or '@playwright/test')`);
+  for (const m of parsed.imports) if (!ALLOWED_IMPORTS.has(m)) reasons.push(`imports "${m}" (a spec may import only from '../fixtures', '@playwright/test', or 'zod')`);
   for (const m of parsed.machine) reasons.push(`uses ${m.name} on line ${m.line} (a spec may not touch the machine it runs on)`);
   return reasons;
 }
