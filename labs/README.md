@@ -10,6 +10,7 @@ Every lab ends with a deterministic proof check: `npm run check:lab -- <L00..L08
 | [S2 Student Sheet](S2-STUDENT-SHEET.md) | **S2 Live** | **Fri Dec 4** | Exact 3-hour class run-sheet with copy-paste commands for tomorrow |
 | [L03 Context & Handover](L03-context-and-handover.md) | S3 | Thu Dec 10 | Beat poisoned Slack thread · prune `CONTEXT.md` · clean `/clear` + `HANDOVER.md` ID-match proof |
 | [L04 Skills, MCP & Trust](L04-skills-mcp-trust.md) | S4 | Fri Dec 11 | ZincTM MCP + read-only `mcp/evidence/server.ts` · A/B `prove-a-defect` skill · Trojan skill audit |
+| [Build Playwright & ZincTM MCP](L04B-build-playwright-zinctm-mcp.md) | **S5** | **Thu Dec 17** | Build **Playwright MCP** (`mcp/my-playwright/server.ts`) & **ZincTM MCP** (`mcp/my-zinctm/server.ts`) **from scratch** + live smoke gates (`npm run mcp:verify`) |
 | [L05 Req Analysis → ZincTM](L05-requirements-to-zinctm.md) | S5 | Thu Dec 17 | 5 agents (Researcher → Planner → Cases → `TC-99` + Cross-Model Evaluator + `rtm` → Human `review` → Publisher → ZincTM) |
 | [L06 Automate 100 + Defects](L06-automation-100-and-defects.md) | S6 | Fri Dec 18 | 1 area deep dive → **all 100 ZincBank cases (`npm run auto`)** → read-only `failure-investigator` → `defect-reporter` → ZincTM |
 | [L07 Self-Heal, Loops & Evals](L07-self-healing-loops-evals.md) | S7 | Mon Dec 21 | `npm run drill` + safe `test-healer` + `heal:check` · headless `run-stlc.sh` (`BLOCKED.md` exit `3`) · 6-case calibrated eval · CI |
