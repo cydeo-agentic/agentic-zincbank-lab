@@ -172,7 +172,7 @@ async function l05() {
     if (z.ok && ap.publishLabel) {
       const list = (await z.get('/api/test-cases')).data?.testCases ?? [];
       const mine = list.filter((t) => (t.labels ?? []).includes(ap.publishLabel));
-      const ids = new Set(mine.flatMap((t) => (t.labels ?? []).filter((l) => /^TC-\d+$/i.test(l)).map((l) => l.toUpperCase())));
+      const ids = new Set(mine.flatMap((t) => (t.labels ?? []).filter((l) => /^(?:TC|ZB-[A-Z0-9]+)-\d+$/i.test(l)).map((l) => l.toUpperCase())));
       check('ZincTM holds every approved case and zero rejected cases',
         approved.every((id) => ids.has(String(id).toUpperCase())) && rejected.every((d) => !ids.has(String(d.id).toUpperCase())),
         `${mine.length} case(s) with label ${ap.publishLabel}`);

@@ -104,7 +104,10 @@ export function verdictsOf(data) {
   });
 }
 
-export const caseRules = (c) => [...new Set(String(Array.isArray(c.rule) ? c.rule.join(' ') : c.rule ?? c.rules ?? '').match(RULE_RE) ?? [])];
+export const caseRules = (c) => {
+  const raw = c.rule ?? c.rules ?? c.prdRule ?? c.prdRules ?? c.prd_rule ?? c.prd_rules ?? c.ruleId ?? c.rule_id ?? '';
+  return [...new Set(String(Array.isArray(raw) ? raw.join(' ') : raw).match(RULE_RE) ?? [])];
+};
 
 const CHECKABLE = [
   /\$\d[\d,]*\.\d{2}/,

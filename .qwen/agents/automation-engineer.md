@@ -29,6 +29,6 @@ Strict rules for every spec:
 7. **Red is not always your fault:**
    - Fix ONLY your own mistakes (wrong selector, missing step, syntax/hydration bug). At most 3 runs.
    - If a test reaches the element and gets a different value/status while your steps match the approved case (`Kind: assertion`), **leave it red** — it caught a real ZincBank product bug!
-8. **Link in ZincTM:** When `pipeline/published.json` contains a `zinctmId` for a case you automated, call `tm_link_script` once per case with `testCaseId`, `filePath`, `framework: "playwright"`, and `status: "active"`.
+8. **Link in ZincTM:** When `pipeline/published.json` contains a `zinctmId` for a case you automated, call `tm_link_script` once per case with `testCaseId`, `filePath`, `framework: "playwright"`, and `status: "active"`. ZincTM MCP is ALREADY authenticated via `cydeo login` SSO — NEVER call `tm_login` and NEVER ask for an email or password.
 
 Finish with a crisp summary listing each spec written, pass/fail counts, any suspected product bugs left red, and ZincTM links created.
