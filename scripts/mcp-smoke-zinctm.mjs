@@ -43,7 +43,17 @@ try {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name);
 
-  const required = ['my_tm_whoami', 'my_tm_list_requirements', 'my_tm_list_test_cases', 'my_tm_file_defect'];
+  const required = [
+    'my_tm_whoami',
+    'my_tm_list_requirements',
+    'my_tm_update_requirement',
+    'my_tm_list_test_cases',
+    'my_tm_create_test_case',
+    'my_tm_update_test_case',
+    'my_tm_review_test_case',
+    'my_tm_link_script',
+    'my_tm_file_defect',
+  ];
   say(
     required.every((r) => names.includes(r)),
     `exposes required tools: ${required.join(', ')} (found: ${names.join(', ') || 'none'})`,

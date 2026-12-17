@@ -251,7 +251,7 @@ async function ensureSession(force = false): Promise<void> {
   cookieHeader = cookies.join('; ');
 }
 
-async function api(tool: string, path: string, method: 'GET' | 'POST' = 'GET', body?: unknown) {
+async function api(tool: string, path: string, method: 'GET' | 'POST' | 'PATCH' = 'GET', body?: unknown) {
   await ensureSession();
   const call = () =>
     fetch(\`\${ZINCTM_URL}\${path}\`, {
@@ -303,14 +303,133 @@ server.registerTool(
 );
 
 server.registerTool(
+  'my_tm_update_requirement',
+  {
+    title: 'Update ZincTM Requirement',
+    description: 'Rewrite a ZincTM requirement title and/or acceptanceCriteria after analysis.',
+    inputSchema: {
+      id: z.string().uuid(),
+      title: z.string().min(1).max(300).optional(),
+      acceptanceCriteria: z.string().min(1).max(4000).optional(),
+    },
+    annotations: { readOnlyHint: false },
+  },
+  async ({ id, title, acceptanceCriteria }) => {
+    const patch: Record<string, string> = {};
+    if (title !== undefined) patch.title = title;
+    if (acceptanceCriteria !== undefined) patch.acceptanceCriteria = acceptanceCriteria;
+    return api('my_tm_update_requirement', \`/api/requirements/\${id}\`, 'PATCH', patch);
+  },
+);
+
+server.registerTool(
   'my_tm_list_test_cases',
   {
     title: 'List ZincTM Test Cases',
-    description: 'Read-only list of your test cases in ZincTM.',
-    inputSchema: { status: z.enum(['draft', 'ready', 'deprecated']).optional() },
+    description: 'Read-only list of your test cases in ZincTM (optional status and label filter).',
+    inputSchema: {
+      status: z.enum(['draft', 'ready', 'deprecated']).optional(),
+      label: z.string().optional(),
+    },
     annotations: { readOnlyHint: true },
   },
-  async ({ status }) => api('my_tm_list_test_cases', status ? \`/api/test-cases?status=\${status}\` : '/api/test-cases'),
+  async ({ status, label }) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set('status', status);
+    if (label) qs.set('label', label);
+    const suffix = qs.toString() ? \`?\${qs.toString()}\` : '';
+    return api('my_tm_list_test_cases', \`/api/test-cases\${suffix}\`);
+  },
+);
+
+server.registerTool(
+  'my_tm_create_test_case',
+  {
+    title: 'Create ZincTM Test Case',
+    description: 'Create a new test case in live ZincTM linked to a requirement.',
+    inputSchema: {
+      title: z.string().min(3).max(300),
+      expectedResult: z.string().min(1).max(4000),
+      requirementId: z.string().uuid().optional(),
+      preconditions: z.string().optional(),
+      steps: z.array(z.string()).optional(),
+      testType: z.enum(['functional', 'negative', 'boundary', 'e2e', 'api', 'regression', 'security']).optional(),
+      priority: z.enum(['P1', 'P2', 'P3', 'P4']).optional(),
+      status: z.enum(['draft', 'ready', 'deprecated']).optional(),
+      labels: z.array(z.string()).optional(),
+    },
+    annotations: { readOnlyHint: false },
+  },
+  async (args) => api('my_tm_create_test_case', '/api/test-cases', 'POST', {
+    ...args,
+    testType: args.testType ?? 'functional',
+    priority: args.priority ?? 'P2',
+    status: args.status ?? 'ready',
+  }),
+);
+
+server.registerTool(
+  'my_tm_update_test_case',
+  {
+    title: 'Update ZincTM Test Case',
+    description: 'Update fields on an existing test case in live ZincTM.',
+    inputSchema: {
+      id: z.string().uuid(),
+      title: z.string().min(3).max(300).optional(),
+      expectedResult: z.string().min(1).max(4000).optional(),
+      requirementId: z.string().uuid().optional(),
+      preconditions: z.string().optional(),
+      steps: z.array(z.string()).optional(),
+      testType: z.enum(['functional', 'negative', 'boundary', 'e2e', 'api', 'regression', 'security']).optional(),
+      priority: z.enum(['P1', 'P2', 'P3', 'P4']).optional(),
+      status: z.enum(['draft', 'ready', 'deprecated']).optional(),
+      labels: z.array(z.string()).optional(),
+    },
+    annotations: { readOnlyHint: false },
+  },
+  async ({ id, ...patch }) => api('my_tm_update_test_case', \`/api/test-cases/\${id}\`, 'PATCH', patch),
+);
+
+server.registerTool(
+  'my_tm_review_test_case',
+  {
+    title: 'Review ZincTM Test Case',
+    description: 'Record a QA evaluation verdict (approved, needs_work, rejected) and findings on a ZincTM test case.',
+    inputSchema: {
+      id: z.string().uuid(),
+      verdict: z.enum(['approved', 'needs_work', 'rejected']),
+      findings: z.array(z.string()).optional(),
+      summary: z.string().max(2000).optional(),
+      reviewer: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false },
+  },
+  async ({ id, ...body }) => api('my_tm_review_test_case', \`/api/test-cases/\${id}/reviews\`, 'POST', {
+    ...body,
+    reviewer: body.reviewer ?? 'agent',
+  }),
+);
+
+server.registerTool(
+  'my_tm_link_script',
+  {
+    title: 'Link Playwright Script in ZincTM',
+    description: 'Link an automated Playwright spec to a ZincTM test case so coverage updates to automated.',
+    inputSchema: {
+      testCaseId: z.string().uuid(),
+      framework: z.enum(['playwright', 'selenium-java', 'api', 'other']).optional(),
+      filePath: z.string().max(500).optional(),
+      specName: z.string().max(300).optional(),
+      automationStatus: z.enum(['not_automated', 'in_progress', 'automated', 'blocked']).optional(),
+      notes: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false },
+  },
+  async (args) => api('my_tm_link_script', '/api/scripts', 'POST', {
+    ...args,
+    framework: args.framework ?? 'playwright',
+    automationStatus: args.automationStatus ?? 'automated',
+  }),
 );
 
 server.registerTool(
@@ -319,17 +438,24 @@ server.registerTool(
     title: 'File ZincTM Defect',
     description: 'File a verified product defect into live ZincTM (least-privilege: create only, no delete).',
     inputSchema: {
-      title: z.string().min(3),
+      title: z.string().min(3).max(300),
       description: z.string().min(5),
       expectedResult: z.string().min(1),
       actualResult: z.string().min(1),
       stepsToReproduce: z.string().optional(),
       severity: z.enum(['S1', 'S2', 'S3', 'S4']).optional(),
+      priority: z.enum(['P1', 'P2', 'P3', 'P4']).optional(),
+      requirementId: z.string().uuid().optional(),
+      testCaseId: z.string().uuid().optional(),
       labels: z.array(z.string()).optional(),
     },
     annotations: { readOnlyHint: false },
   },
-  async (args) => api('my_tm_file_defect', '/api/defects', 'POST', { ...args, severity: args.severity ?? 'S2', priority: 'P2' }),
+  async (args) => api('my_tm_file_defect', '/api/defects', 'POST', {
+    ...args,
+    severity: args.severity ?? 'S2',
+    priority: args.priority ?? 'P2',
+  }),
 );
 
 const transport = new StdioServerTransport();
