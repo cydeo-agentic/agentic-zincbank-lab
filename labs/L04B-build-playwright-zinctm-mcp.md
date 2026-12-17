@@ -24,7 +24,7 @@ cydeo mcp list
    ```
 2. Paste this prompt into **Terminal 2**:
    ```text
-   Read labs/data/playwright-mcp-spec.md carefully and build mcp/my-playwright/server.ts from scratch in strict TypeScript using @modelcontextprotocol/sdk, zod, and @playwright/test (chromium). Follow every rule in the spec: never log to stdout, enforce the ZincBank-only SSRF origin allowlist, append audit lines to artifacts/mcp-playwright/calls.log, and expose pw_inspect_page, pw_check_text, and pw_screenshot. After writing the file, tell me it is ready for my smoke test.
+   Read labs/data/playwright-mcp-spec.md carefully and build mcp/my-playwright/server.ts from scratch in strict TypeScript using @modelcontextprotocol/sdk, zod, and @playwright/test (chromium). Follow every rule in the spec: never log to stdout, enforce the ZincBank-only SSRF origin allowlist, append audit lines to artifacts/mcp-playwright/calls.log, and expose pw_inspect_page, pw_check_text, and pw_screenshot. Do NOT read .env yourself and do NOT edit .qwen/settings.json. Then run `npm run mcp:test:playwright` and fix any error until every line says PASS.
    ```
 3. In **Terminal 1** (`$ bash`), prove your server deterministically against live `https://zincbank.cydeo.io`:
    ```bash
@@ -53,7 +53,7 @@ cydeo mcp list
 1. *(Optional — Real-World API Key Practice)* Open `https://zinctm.cydeo.io` -> **Profile** -> **Generate Token** and save `ZINCTM_TOKEN=ztm_...` inside gitignored `.env`. Notice: `.qwen/settings.json` denies `Read(.env)` to the AI agent — **only your MCP server process reads `.env`**, so the agent uses ZincTM without ever seeing your token! *(If you skip `.env`, your server automatically falls back to `cydeo login` SSO.)*
 2. Paste this prompt into **Terminal 2** (plain `cydeo`):
    ```text
-   Read labs/data/zinctm-api-spec.md carefully and build mcp/my-zinctm/server.ts from scratch in strict TypeScript using @modelcontextprotocol/sdk and zod. Follow every rule in the spec: exchange the ZINCTM_TOKEN (from process.env / .env, falling back to ~/.cydeo/config.json SSO) via POST /api/auth/exchange to capture session cookies, expose ALL 9 STLC tools (my_tm_whoami, my_tm_list_requirements, my_tm_update_requirement, my_tm_list_test_cases, my_tm_create_test_case, my_tm_update_test_case, my_tm_review_test_case, my_tm_link_script, my_tm_file_defect — ZERO delete tools!), never log secrets, and append audit lines to artifacts/mcp-zinctm/calls.log.
+   Read labs/data/zinctm-api-spec.md carefully and build mcp/my-zinctm/server.ts from scratch in strict TypeScript using @modelcontextprotocol/sdk and zod. Follow every rule in the spec: write TypeScript code so the Node server itself loads ZINCTM_TOKEN at runtime (process.env / .env, falling back to ~/.cydeo/config.json SSO) and exchanges it via POST /api/auth/exchange to capture session cookies; expose ALL 9 STLC tools (my_tm_whoami, my_tm_list_requirements, my_tm_update_requirement, my_tm_list_test_cases, my_tm_create_test_case, my_tm_update_test_case, my_tm_review_test_case, my_tm_link_script, my_tm_file_defect - ZERO delete tools!), never log secrets, and append audit lines to artifacts/mcp-zinctm/calls.log. Do NOT read .env yourself and do NOT edit .qwen/settings.json. Then run `npm run mcp:test:zinctm` and fix any error until every line says PASS.
    ```
 3. In **Terminal 1** (`$ bash`), prove your server deterministically against live `https://zinctm.cydeo.io`:
    ```bash
