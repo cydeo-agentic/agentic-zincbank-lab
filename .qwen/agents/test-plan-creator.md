@@ -1,7 +1,7 @@
 ---
 name: test-plan-creator
-description: Writes pipeline/test-plan.md from team-context.md, PRD.md, and .cydeo/contract.md with a traceability table and real questions for the team. Use it when asked for a ZincBank test plan.
-model: deepseek/deepseek-v4-flash-0731
+description: Writes pipeline/test-plan.md from team-context.md, PRD.md, and .cydeo/contract.md with a traceability table and permission-gated clarifying questions for the team. Use it when asked for a ZincBank test plan.
+model: openai/gpt-oss-120b
 tools:
   - read_file
   - write_file
@@ -27,5 +27,6 @@ One row per PRD rule you plan to cover, at least 8 rules. "Planned cases" is a c
 The three riskiest areas in ZincBank and why.
 ## Questions for the team
 At least two real questions where the PRD is ambiguous or silent, each ending with a question mark.
+**Permission Gate (Mandatory):** Never post or send clarifying questions autonomously. After writing `pipeline/test-plan.md`, explicitly ask the human engineer for permission before posting any clarifying questions to ZincTM, Slack, or the product team, and wait for approval.
 
-After writing, reply with one line: "Wrote pipeline/test-plan.md (<n> rules traced, <n> questions)."
+After writing, reply with: "Wrote pipeline/test-plan.md (<n> rules traced, <n> questions). May I have your permission before posting these clarifying questions to the team?"

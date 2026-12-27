@@ -42,7 +42,7 @@ mkdirSync(join(ROOT, 'pipeline', 'defects'), { recursive: true });
 const prompt = (area) => [
   `You are the Automation Engineer for ZincBank area "${area}".`,
   `1. Read AGENTS.md, cases/${area}.json, .cydeo/contract.md, fixtures.ts, and tests/smoke/smoke.spec.ts.`,
-  `2. Write tests/${area}.spec.ts: one test per case in cases/${area}.json, title starting with the exact case ID (ZB-...), importing ONLY from '../fixtures', using open(page, path) and literal getByTestId() from .cydeo/contract.md, with every expected value copied verbatim.`,
+  `2. Write tests/${area}.spec.ts: one test per case in cases/${area}.json, title starting with the exact case ID (ZB-...), importing ONLY from '../fixtures' (and optionally '../pages/*'), using open(page, path) and literal getByTestId() from .cydeo/contract.md, with every expected value copied verbatim.`,
   `3. Run exactly: npm run spec -- ${area}`,
   `4. If GATE FAIL, fix the gate violations and re-run. If a test fails on a real product difference (Kind: assertion while steps match the approved case), LEAVE THE TEST RED and summarize the defect in pipeline/defects/${area}.md (Case ID, PRD rule, expected, actual, trace/screenshot path). At most 3 runs total.`,
   `5. Finish with one line: DONE ${area} <passed>/<total>.`,

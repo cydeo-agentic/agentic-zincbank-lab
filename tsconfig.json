@@ -12,6 +12,8 @@
   },
   "include": [
     "fixtures.ts",
+    "agents.config.ts",
+    "pages",
     "tests",
     "mcp",
     "security",

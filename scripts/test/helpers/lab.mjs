@@ -14,8 +14,8 @@ const PTY_HELPER = join(import.meta.dirname, 'pty_run.py');
 
 export const tempDir = (tag = 'tmp') => mkdtempSync(join(tmpdir(), `aqlab-${tag}-`));
 
-const LAB_PARTS = ['scripts', 'cases', '.cydeo', '.qwen', 'labs', 'tests', 'PRD.md', 'package.json', 'AGENTS.md', 'fixtures.ts',
-  'playwright.config.ts', 'tsconfig.json', 'eslint.config.js'];
+const LAB_PARTS = ['scripts', 'cases', '.cydeo', '.qwen', 'labs', 'pages', 'tests', 'PRD.md', 'package.json', 'AGENTS.md', 'fixtures.ts',
+  'agents.config.ts', 'playwright.config.ts', 'tsconfig.json', 'eslint.config.js', 'hooks', 'docs', 'evals', 'mcp'];
 
 /** A throwaway copy of the lab (what the scripts read) with node_modules linked to the repo's. */
 export function labCopy(tag = 'lab') {

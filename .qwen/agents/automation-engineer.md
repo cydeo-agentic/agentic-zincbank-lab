@@ -20,7 +20,7 @@ Before writing a single line, read:
 - For a pipeline run from S5/S6: `pipeline/cases.json`, `pipeline/approvals.json`, `pipeline/published.json` (writes `tests/lab/L06/<case-id-lower>.spec.ts`).
 
 Strict rules for every spec:
-1. **Imports:** Import ONLY from `'../fixtures'` (for `tests/<area>.spec.ts`) or `'../../../fixtures'` (for `tests/lab/L06/*.spec.ts`). Never import `fs`, `child_process`, or external modules.
+1. **Imports:** Import ONLY from `'../fixtures'` / `'../pages/*'` (for `tests/<area>.spec.ts`) or `'../../../fixtures'` / `'../../../pages/*'` (for `tests/lab/L06/*.spec.ts`). Never import `fs`, `child_process`, or external modules.
 2. **Test titles:** Start every test title with its exact case ID (`ZB-XFER-01 ...` or `TC-01 ...`). One test per approved case.
 3. **Navigation & selectors:** Always navigate with `open(page, path)` (never raw `page.goto`). Select ONLY with literal `page.getByTestId('<contract-id>')` (or repeated-row `.locator('[data-testid^="<prefix>-"]').filter({ hasText: '...' })`). No CSS, XPath, `getByRole`, `getByText`, or `getByLabel`.
 4. **No sleeps or hiders:** Never use `waitForTimeout`, `setTimeout`, `networkidle`, `test.skip`, `test.fixme`, `test.only`, `test.fail`, or retries.

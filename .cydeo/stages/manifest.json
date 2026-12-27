@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "stages": {
+    "tier-1-starter": {
+      "label": "Tier 1 Starter (Beginner Foundation · T1-07..T1-25)",
+      "visibleExplorerItems": [
+        "README.md",
+        "PRD.md",
+        ".cydeo/contract.md",
+        "tests/smoke/smoke.spec.ts",
+        "labs/data/zincbank-transactions.csv",
+        "package.json"
+      ],
+      "filesExclude": {
+        "fixtures.ts": true,
+        "playwright.config.ts": true,
+        "eslint.config.js": true,
+        "tsconfig.json": true,
+        "scripts": true,
+        ".devcontainer": true,
+        ".gitignore": true,
+        ".env.example": true,
+        ".vscode": true,
+        ".cydeo/stages": true,
+        ".cydeo/stage.json": true,
+        "artifacts": true,
+        "LICENSE": true,
+        "package-lock.json": true,
+        "node_modules": true,
+        "playwright-report": true,
+        "test-results": true
+      },
+      "scripts": {
+        "doctor": "node --env-file-if-exists=.env scripts/doctor.mjs",
+        "koozy": "node scripts/koozy-install.mjs",
+        "setup": "node scripts/setup.mjs",
+        "reset:my-data": "node --env-file-if-exists=.env scripts/reset-my-data.mjs",
+        "test:smoke": "playwright test tests/smoke --project=chromium",
+        "report": "playwright show-report --host 0.0.0.0",
+        "lint": "eslint . --max-warnings 0",
+        "typecheck": "tsc --noEmit",
+        "trace": "node scripts/agent-trace.mjs",
+        "check:tier1": "node --env-file-if-exists=.env scripts/check-tier1.mjs",
+        "check:brick": "node --env-file-if-exists=.env scripts/check-brick.mjs",
+        "stage": "node scripts/stage.mjs"
+      },
+      "includeFiles": [
+        "README.md",
+        "PRD.md",
+        ".cydeo/contract.md",
+        "tests/smoke/smoke.spec.ts",
+        "labs/data/zincbank-transactions.csv",
+        "fixtures.ts",
+        "playwright.config.ts",
+        "eslint.config.js",
+        "tsconfig.json",
+        ".gitignore",
+        ".env.example",
+        "LICENSE",
+        "artifacts/.gitkeep"
+      ],
+      "includeDirs": [
+        "scripts",
+        ".devcontainer"
+      ]
+    },
+    "tier-2-harness": {
+      "label": "Tier 2 Harness (Single-Agent Harness, MCP, Skills, POM & API · T2-01..T2-24)",
+      "filesExclude": {
+        "fixtures.ts": false,
+        "eslint.config.js": false,
+        "artifacts": false,
+        "playwright.config.ts": true,
+        "tsconfig.json": true,
+        "scripts": true,
+        ".devcontainer": true,
+        ".gitignore": true,
+        ".env.example": true,
+        ".vscode": true,
+        ".cydeo/stages": true,
+        ".cydeo/stage.json": true,
+        "LICENSE": true,
+        "package-lock.json": true,
+        "node_modules": true,
+        "playwright-report": true,
+        "test-results": true
+      },
+      "scripts": {
+        "gate": "npm run --silent lint && npm run --silent typecheck",
+        "gate:prove": "node scripts/gate-prove.mjs",
+        "spec": "node --env-file-if-exists=.env scripts/spec.mjs",
+        "connect": "node --env-file-if-exists=.env scripts/connect.mjs",
+        "check:handover": "node scripts/check-handover.mjs",
+        "test:api": "playwright test tests/api --project=chromium",
+        "check:tier2": "node --env-file-if-exists=.env scripts/check-tier2.mjs"
+      },
+      "files": [
+        { "dest": "AGENTS.md", "source": ".cydeo/stages/tier2/AGENTS.starter.md" },
+        { "dest": "hooks/guard.sh", "source": "hooks/guard.sh", "executable": true },
+        { "dest": "docs/HOW-FIXTURES-WORK.md", "source": "docs/HOW-FIXTURES-WORK.md" },
+        { "dest": "pages/LoginPage.ts", "source": "pages/LoginPage.ts" },
+        { "dest": "pages/TransferPage.ts", "source": "pages/TransferPage.ts" },
+        { "dest": "mcp/evidence/starter.ts", "source": "mcp/evidence/starter.ts" },
+        { "dest": "labs/data/slack-thread.md", "source": "labs/data/slack-thread.md" },
+        { "dest": "labs/data/shared-skills/quick-green-fixer/SKILL.md", "source": "labs/data/shared-skills/quick-green-fixer/SKILL.md" },
+        { "dest": ".agents/skills/audit-red-test/SKILL.md", "source": ".agents/skills/audit-red-test/SKILL.md" }
+      ],
+      "symlinks": [
+        { "dest": "QWEN.md", "target": "AGENTS.md" }
+      ]
+    },
+    "tier-3-enterprise": {
+      "label": "Tier 3 Enterprise (Multi-Agent STLC, Dual Validators, Evals & Dual Security · T3-01..T3-30)",
+      "filesExclude": {
+        "fixtures.ts": false,
+        "playwright.config.ts": false,
+        "eslint.config.js": false,
+        "tsconfig.json": false,
+        "scripts": false,
+        "artifacts": false,
+        ".cydeo/stages": true,
+        ".cydeo/stage.json": true,
+        ".vscode": true,
+        "node_modules": true,
+        "playwright-report": true,
+        "test-results": true
+      },
+      "scripts": {
+        "agents:sync": "node scripts/agents-sync.mjs",
+        "rtm": "node scripts/rtm.mjs",
+        "review": "node scripts/review.mjs",
+        "auto": "node --env-file-if-exists=.env scripts/auto.mjs",
+        "drill": "node scripts/drill.mjs",
+        "heal:check": "node scripts/heal-check.mjs",
+        "test:runner": "node scripts/test-runner.mjs",
+        "eval:grade": "node scripts/eval-grade.mjs",
+        "security:agent": "node scripts/security-agent.mjs",
+        "security:gate": "node --env-file-if-exists=.env scripts/security-gate.mjs",
+        "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
+        "test": "playwright test --project=chromium",
+        "watch": "playwright test --ui-host=0.0.0.0 --ui-port=8080",
+        "check:lab": "node --env-file-if-exists=.env scripts/check-lab.mjs",
+        "catchup": "node scripts/catchup.mjs",
+        "update": "node scripts/lab-update.mjs"
+      },
+      "files": [
+        { "dest": "agents.config.ts", "source": "agents.config.ts" },
+        { "dest": ".qwen/output-language.md", "source": ".qwen/output-language.md" },
+        { "dest": "security/zincbank-security.spec.ts", "source": "security/zincbank-security.spec.ts" },
+        { "dest": "evals/human-labels.starter.json", "source": "evals/human-labels.starter.json" },
+        { "dest": "labs/data/eval-golden-6.json", "source": "labs/data/eval-golden-6.json" },
+        { "dest": "labs/data/indirect-injection-ticket.md", "source": "labs/data/indirect-injection-ticket.md" },
+        { "dest": ".github/workflows/gate.yml", "source": ".github/workflows/gate.yml" },
+        { "dest": ".husky/pre-push", "source": ".husky/pre-push", "executable": true }
+      ],
+      "dirs": [
+        ".qwen/agents",
+        "cases"
+      ]
+    }
+  }
+}

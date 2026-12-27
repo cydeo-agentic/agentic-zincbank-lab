@@ -6,7 +6,7 @@
  * Run: npm run trace            (last 5 sessions)
  *      npm run trace -- 20      (last 20 sessions)
  */
-import { agentDefinitions, agentSessions, costOf, deniedCalls, mcpCalls, projectsDir, skillsLoaded } from './lib/agent-trace.mjs';
+import { agentDefinitions, agentSessions, costOf, deniedCalls, mcpCalls, projectsDir, reasoningHighlights, skillsLoaded } from './lib/agent-trace.mjs';
 
 const n = Number(process.argv[2] ?? 5);
 const sessions = agentSessions().slice(-n);
@@ -34,13 +34,22 @@ for (const s of sessions) {
   console.log(`  other tools   : ${other.length ? tally(other) : 'none'}`);
   const denied = deniedCalls(s);
   if (denied.length) console.log(`  not run       : ${tally(denied.map((c) => c.name))}  (denied or failed: the agent asked, the runtime did not run it)`);
+  const highlights = reasoningHighlights(s.file, 3);
+  if (highlights.length) {
+    console.log(`  reasoning     : ${highlights[0]}`);
+    for (const h of highlights.slice(1)) console.log(`                | ${h}`);
+  } else {
+    console.log('  reasoning     : none recorded');
+  }
   for (const r of s.subagents) {
     const def = declared.get(r.name);
     const ran = r.calls.filter((c) => c.ok).map((c) => c.name);
     const refused = r.calls.filter((c) => !c.ok).map((c) => c.name);
+    const subReason = reasoningHighlights(r.file, 1)[0];
     console.log(`  subagent      : ${r.name}${def?.model ? ` (declared model ${def.model})` : ''}`);
     console.log(`      tools run : ${ran.length ? tally(ran) : 'none'}`);
     if (refused.length) console.log(`      not run   : ${tally(refused)}`);
+    if (subReason) console.log(`      reasoning : ${subReason}`);
   }
 }
 console.log('\nThis list comes from the agent runtime\'s session recordings, not from anything the agent wrote.');

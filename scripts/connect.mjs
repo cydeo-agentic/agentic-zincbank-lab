@@ -5,7 +5,7 @@
  * Never prints secrets. Writes artifacts/connect.json.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { agentDefinitions } from './lib/agent-trace.mjs';
 import { readEnv } from './lib/env.mjs';
 import { cydeoConfig, zinctmSession } from './lib/zinctm.mjs';
@@ -16,12 +16,33 @@ const results = [];
 const record = (name, status, detail, fix) => results.push({ name, status, detail, fix: status === 'PASS' ? undefined : fix });
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }); } catch { return ''; } };
 
+const currentStage = (() => {
+  try {
+    if (existsSync('.cydeo/stage.json')) {
+      return JSON.parse(readFileSync('.cydeo/stage.json', 'utf8')).stage ?? 'tier-3-enterprise';
+    }
+  } catch { /* fall through to default */ }
+  return 'tier-3-enterprise';
+})();
+
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 record('Node.js 24+', nodeMajor >= 24 ? 'PASS' : 'FAIL', `v${process.versions.node}`, 'Open the lab in its Codespace.');
 
 const agents = agentDefinitions();
-record('STLC agents (.qwen/agents)', agents.length >= 9 ? 'PASS' : 'FAIL', `${agents.length} agents: ${agents.map((a) => a.name).join(', ')}`,
-  'Run: npm run update');
+if (currentStage === 'tier-1-starter' || currentStage === 'tier-2-harness') {
+  record(
+    'STLC agents (.qwen/agents)',
+    'PASS',
+    `${agents.length} agent(s) (${currentStage}; multi-agent STLC unlocks in tier-3-enterprise)`,
+  );
+} else {
+  record(
+    'STLC agents (.qwen/agents)',
+    agents.length >= 9 ? 'PASS' : 'FAIL',
+    `${agents.length} agents: ${agents.map((a) => a.name).join(', ')}`,
+    'Run: npm run stage -- unlock tier3 (or npm run update)',
+  );
+}
 
 const cliVersion = (run('npm', ['ls', '-g', '--depth=0', '--json']).match(/"version":\s*"([^"]+)"/) ?? [])[1];
 record('CYDEO CLI (@cydeo/cli)', cliVersion ? 'PASS' : 'FAIL', cliVersion ?? 'not installed', 'Run: npm install -g @cydeo/cli');

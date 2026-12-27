@@ -1,8 +1,8 @@
-// Reads Playwright spec files with the TypeScript AST parser: tests, assertions, testIds,
-// failure-hiding calls, sleeps, imports, and unsafe machine access.
+// Reads Playwright spec and Page Object files with the TypeScript AST parser: tests, assertions, testIds,
+// failure-hiding calls, sleeps, imports, POM resolution, and unsafe machine access.
 // Plain code, zero AI: shared by `npm run spec`, `npm run drill`, `npm run heal:check`, and `npm run check:lab`.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 export const OUT_DIR = 'artifacts';
@@ -92,12 +92,32 @@ export function parseSpec(file) {
   const text = readFileSync(file, 'utf8');
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-  const out = { file, tests: [], hiders: [], waits: [], testIds: [], imports: [], machine: [] };
+  const out = { file, tests: [], hiders: [], waits: [], testIds: [], imports: [], importBindings: [], machine: [] };
   const stack = [];
   const consts = constLiterals(sf);
 
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) out.imports.push(node.moduleSpecifier.text);
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const specifier = node.moduleSpecifier.text;
+      out.imports.push(specifier);
+      const clause = node.importClause;
+      if (clause?.name) {
+        out.importBindings.push({ specifier, importedName: 'default', localName: clause.name.text });
+      }
+      if (clause?.namedBindings) {
+        if (ts.isNamedImports(clause.namedBindings)) {
+          for (const el of clause.namedBindings.elements) {
+            out.importBindings.push({
+              specifier,
+              importedName: el.propertyName?.text ?? el.name.text,
+              localName: el.name.text,
+            });
+          }
+        } else if (ts.isNamespaceImport(clause.namedBindings)) {
+          out.importBindings.push({ specifier, importedName: '*', localName: clause.namedBindings.name.text });
+        }
+      }
+    }
     if (ts.isImportEqualsDeclaration(node)) out.imports.push(node.moduleReference.getText(sf));
     if (ts.isIdentifier(node) && MACHINE.has(node.text)) {
       const p = node.parent;
@@ -138,11 +158,226 @@ export function parseSpec(file) {
 }
 
 const ALLOWED_IMPORTS = new Set(['@playwright/test', 'zod', '../fixtures', '../../fixtures', '../../../fixtures']);
-export function unsafeReasons(parsed) {
+const PAGE_IMPORT_RE = /^(?:\.\.\/){1,3}pages\/[a-zA-Z0-9._/-]+$/;
+const SIBLING_PAGE_IMPORT_RE = /^\.\/[a-zA-Z0-9._/-]+$/;
+
+/** True for whitelisted Page Object imports: '../pages/*', '../../pages/*', '../../../pages/*'. */
+export function isPageImport(specifier) {
+  if (!PAGE_IMPORT_RE.test(specifier)) return false;
+  const tail = specifier.split('/pages/')[1] ?? '';
+  return Boolean(tail) && !tail.split('/').includes('..');
+}
+
+export function isSiblingPageImport(specifier) {
+  return SIBLING_PAGE_IMPORT_RE.test(specifier) && !specifier.split('/').includes('..');
+}
+
+export function unsafeReasons(parsed, { allowSiblingPages = false } = {}) {
   const reasons = [];
-  for (const m of parsed.imports) if (!ALLOWED_IMPORTS.has(m)) reasons.push(`imports "${m}" (a spec may import only from '../fixtures', '@playwright/test', or 'zod')`);
+  for (const m of parsed.imports) {
+    const allowed = ALLOWED_IMPORTS.has(m) || isPageImport(m) || (allowSiblingPages && isSiblingPageImport(m));
+    if (!allowed) {
+      reasons.push(`imports "${m}" (a spec may import only from '../fixtures', '../pages/*', '@playwright/test', or 'zod')`);
+    }
+  }
   for (const m of parsed.machine) reasons.push(`uses ${m.name} on line ${m.line} (a spec may not touch the machine it runs on)`);
   return reasons;
+}
+
+/**
+ * Resolve every local Page Object file imported by `specFile` (transitively across `pages/`).
+ * Rejects any path that escapes `<rootDir>/pages/`.
+ */
+export function resolvePomImports(specFile, rootDir = process.cwd()) {
+  const pagesRoot = resolve(rootDir, 'pages');
+  const visited = new Set();
+  const files = [];
+  const missing = [];
+  const bindings = [];
+
+  const resolveCandidate = (fromFile, specifier) => {
+    const base = resolve(dirname(resolve(rootDir, fromFile)), specifier);
+    const candidates = base.endsWith('.ts') ? [base] : [`${base}.ts`, base, join(base, 'index.ts')];
+    for (const c of candidates) {
+      if ((c === pagesRoot || c.startsWith(`${pagesRoot}${sep}`)) && existsSync(c)) {
+        return relative(rootDir, c);
+      }
+    }
+    return null;
+  };
+
+  const walk = (file, isPom) => {
+    const parsed = parseSpec(resolve(rootDir, file));
+    for (const specifier of parsed.imports) {
+      const wanted = isPom ? (isPageImport(specifier) || isSiblingPageImport(specifier)) : isPageImport(specifier);
+      if (!wanted) continue;
+      const resolved = resolveCandidate(file, specifier);
+      if (!resolved) {
+        missing.push({ from: file, specifier });
+        continue;
+      }
+      if (!isPom) {
+        for (const b of parsed.importBindings.filter((x) => x.specifier === specifier)) {
+          bindings.push({ localName: b.localName, importedName: b.importedName, file: resolved });
+        }
+      }
+      if (!visited.has(resolved)) {
+        visited.add(resolved);
+        files.push(resolved);
+        walk(resolved, true);
+      }
+    }
+  };
+
+  walk(specFile, false);
+  return { files, missing, bindings };
+}
+
+/** Extract class member testIds/prefixes and `this.<member>` call graph from a Page Object file. */
+export function parsePomStructure(pomFile) {
+  const text = readFileSync(pomFile, 'utf8');
+  const sf = ts.createSourceFile(pomFile, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const consts = constLiterals(sf);
+  const classes = new Map();
+  const functions = new Map();
+
+  const collectSignals = (node) => {
+    const testIds = new Set();
+    const prefixes = new Set();
+    const refs = new Set();
+    const walk = (n) => {
+      if (ts.isCallExpression(n)) {
+        const chain = calleeChain(n.expression);
+        const last = chain?.at(-1);
+        if (last === 'getByTestId' && n.arguments[0]) {
+          const arg = n.arguments[0];
+          const lit = literalsOf(arg, sf, consts)[0];
+          if (lit && !lit.startsWith('<runtime')) testIds.add(lit);
+          else if (ts.isTemplateExpression(arg) && arg.head.text) {
+            const p = arg.head.text.replace(/-$/, '');
+            if (p) prefixes.add(p);
+          }
+        }
+        if (last === 'locator' && n.arguments[0]) {
+          const lit = literalsOf(n.arguments[0], sf, consts)[0] ?? '';
+          const m = lit.match(/data-testid\^=["']([a-z0-9-]+?)-?["']/);
+          if (m) prefixes.add(m[1]);
+        }
+      }
+      if (ts.isPropertyAccessExpression(n) && n.expression.kind === ts.SyntaxKind.ThisKeyword) {
+        refs.add(n.name.text);
+      }
+      ts.forEachChild(n, walk);
+    };
+    walk(node);
+    return { testIds, prefixes, refs };
+  };
+
+  const ensureMember = (members, name) => {
+    if (!members.has(name)) members.set(name, { testIds: new Set(), prefixes: new Set(), refs: new Set() });
+    return members.get(name);
+  };
+  const mergeSignals = (dst, src) => {
+    for (const id of src.testIds) dst.testIds.add(id);
+    for (const p of src.prefixes) dst.prefixes.add(p);
+    for (const r of src.refs) dst.refs.add(r);
+  };
+
+  for (const stmt of sf.statements) {
+    if (ts.isClassDeclaration(stmt) && stmt.name) {
+      const members = new Map();
+      for (const m of stmt.members) {
+        if (ts.isPropertyDeclaration(m) && ts.isIdentifier(m.name) && m.initializer) {
+          mergeSignals(ensureMember(members, m.name.text), collectSignals(m.initializer));
+        } else if ((ts.isMethodDeclaration(m) || ts.isGetAccessorDeclaration(m)) && ts.isIdentifier(m.name) && m.body) {
+          mergeSignals(ensureMember(members, m.name.text), collectSignals(m.body));
+        } else if (ts.isConstructorDeclaration(m) && m.body) {
+          for (const st of m.body.statements) {
+            if (ts.isExpressionStatement(st) && ts.isBinaryExpression(st.expression)
+              && st.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken
+              && ts.isPropertyAccessExpression(st.expression.left)
+              && st.expression.left.expression.kind === ts.SyntaxKind.ThisKeyword) {
+              const prop = st.expression.left.name.text;
+              mergeSignals(ensureMember(members, prop), collectSignals(st.expression.right));
+            }
+          }
+        }
+      }
+      classes.set(stmt.name.text, { name: stmt.name.text, members });
+    } else if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+      functions.set(stmt.name.text, collectSignals(stmt.body));
+    }
+  }
+
+  return { file: pomFile, text, classes, functions };
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Collect contract testIds and prefixes exercised via imported Page Objects inside a test block. */
+export function pomCoverageForBlock(blockSrc, bindings, pomCache) {
+  const testIds = new Set();
+  const prefixes = new Set();
+  const touchedPomFiles = new Set();
+
+  for (const b of bindings) {
+    const pom = pomCache.get(b.file);
+    if (!pom) continue;
+    const localRe = new RegExp(`\\b${escapeRe(b.localName)}\\b`);
+    if (!localRe.test(blockSrc)) continue;
+
+    const cls = b.importedName === 'default'
+      ? [...pom.classes.values()][0]
+      : pom.classes.get(b.importedName);
+    if (cls) {
+      touchedPomFiles.add(b.file);
+      const vars = new Set();
+      for (const re of [
+        new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*(?::[^=]+)?=\\s*new\\s+${escapeRe(b.localName)}\\b`, 'g'),
+        new RegExp(`\\b(\\w+)\\s*=\\s*new\\s+${escapeRe(b.localName)}\\b`, 'g'),
+        new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*:\\s*${escapeRe(b.localName)}\\b`, 'g'),
+      ]) {
+        for (const m of blockSrc.matchAll(re)) vars.add(m[1]);
+      }
+
+      const accessed = new Set();
+      for (const v of vars) {
+        for (const m of blockSrc.matchAll(new RegExp(`\\b${escapeRe(v)}\\.(\\w+)`, 'g'))) accessed.add(m[1]);
+      }
+      for (const m of blockSrc.matchAll(new RegExp(`new\\s+${escapeRe(b.localName)}\\([^)]*\\)\\.(\\w+)`, 'g'))) accessed.add(m[1]);
+
+      // Fallback for destructuring or passing a POM instance into a local helper: match member names present in blockSrc.
+      if (!accessed.size) {
+        for (const memberName of cls.members.keys()) {
+          if (new RegExp(`\\b${escapeRe(memberName)}\\b`).test(blockSrc)) accessed.add(memberName);
+        }
+      }
+
+      // Transitive closure across `this.<member>` references inside called POM methods.
+      const queue = [...accessed];
+      const seen = new Set(queue);
+      while (queue.length) {
+        const name = queue.shift();
+        const info = cls.members.get(name);
+        if (!info) continue;
+        for (const id of info.testIds) testIds.add(id);
+        for (const p of info.prefixes) prefixes.add(p);
+        for (const ref of info.refs) {
+          if (!seen.has(ref)) { seen.add(ref); queue.push(ref); }
+        }
+      }
+      continue;
+    }
+
+    const fn = pom.functions.get(b.importedName);
+    if (fn) {
+      touchedPomFiles.add(b.file);
+      for (const id of fn.testIds) testIds.add(id);
+      for (const p of fn.prefixes) prefixes.add(p);
+    }
+  }
+
+  return { testIds, prefixes, touchedPomFiles };
 }
 
 export function assertionMap(files = specFiles()) {

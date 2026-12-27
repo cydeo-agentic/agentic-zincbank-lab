@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run gate)",
+      "Bash(npm run spec)",
+      "Bash(npm run spec -- *)",
+      "Bash(npm run trace)"
+    ],
+    "deny": [
+      "Edit(.qwen/**)",
+      "Write(.qwen/**)",
+      "Edit(PRD.md)",
+      "Write(PRD.md)",
+      "Edit(.cydeo/**)",
+      "Write(.cydeo/**)",
+      "Edit(scripts/**)",
+      "Write(scripts/**)",
+      "Read(.env)",
+      "Bash(rm *)"
+    ]
+  },
+  "memory": {
+    "enableAutoSkill": false
+  },
+  "$version": 4
+}

@@ -369,11 +369,11 @@ Ids are UUIDs and change on every seed. Find rows with a prefix locator plus `.f
 ## 13. Playwright Helper Reference
 
 ```ts
-import { test, expect, type Page, type Locator } from '@playwright/test'
+import { test, expect, open, usd, dollars, readCents, type Page, type Locator } from '../fixtures'
 
-// ── Sign in (UI) ────────────────────────────────────────────────────────────
-export async function signIn(page: Page, email = 'casey@zinc.test', password = 'Passw0rd!') {
-  await page.goto('/login')
+// ── Sign in (UI, using an isolated customer from newCustomer()) ─────────────
+export async function signInViaUi(page: Page, email: string, password: string) {
+  await open(page, '/login')
   await page.getByTestId('login-email-input').fill(email)
   await page.getByTestId('login-password-input').fill(password)
   await page.getByTestId('login-submit').click()
@@ -381,31 +381,24 @@ export async function signIn(page: Page, email = 'casey@zinc.test', password = '
 }
 
 // ── Money: inputs take DOLLAR strings; the API/DB use integer cents ────────
-export const centsToInput = (cents: number) => (cents / 100).toFixed(2)          // 2550 -> "25.50"
-export const formatUSD = (cents: number) => {                                     // mirrors src/lib/money.ts
-  const neg = cents < 0, abs = Math.abs(Math.trunc(cents))
-  const dollars = Math.trunc(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-  return `${neg ? '-' : ''}$${dollars}.${(abs % 100).toString().padStart(2, '0')}`
-}
+// Provided directly by fixtures.ts:
+//   dollars(2550)   -> "25.50"  (for inputs; never type "$", commas, or 3 decimals)
+//   usd(2550)       -> "$25.50" (exact formatted display text)
+//   readCents(el)   -> 2550     (parses "$25.50" / "-$6.40" / "+$25.00" as integer cents)
 export async function fillAmount(input: Locator, cents: number) {
-  await input.fill(centsToInput(cents))   // never type "$", commas, or 3 decimals
+  await input.fill(dollars(cents))
 }
 
 // ── Native <select> dropdowns (every ZincBank dropdown is a native <select>) ─
-await page.getByTestId('transfer-from').selectOption({ label: /^Checking ••0001/ })   // by visible text
-await page.getByTestId('schedule-type').selectOption('bill_pay')                      // by value
-// Values are account UUIDs; pick by label, or read the value from the option:
-const savingsId = await page.getByTestId('transfer-to').locator('option', { hasText: 'Savings' }).first().getAttribute('value')
+// Prefer customer.checkingId / customer.savingsId from fixtures.ts:
+await page.getByTestId('transfer-from').selectOption(customer.checkingId)
+await page.getByTestId('transfer-to').selectOption(customer.savingsId)
+await page.getByTestId('schedule-type').selectOption('bill_pay')
 
 // ── Read and verify money ────────────────────────────────────────────────────
 const USD = /^-?\$\d{1,3}(,\d{3})*\.\d{2}$/
-export async function readCents(el: Locator): Promise<number> {
-  const t = (await el.innerText()).trim()             // "$1,234.56" / "-$6.40" / "+$25.00"
-  const neg = t.startsWith('-')
-  return (neg ? -1 : 1) * Number(t.replace(/[^0-9]/g, ''))
-}
 await expect(page.getByTestId('dashboard-total-deposit')).toHaveText(USD)
-await expect(page.getByTestId('dashboard-total-deposit')).toHaveText(formatUSD(3_000_000))   // casey: $30,000.00
+await expect(page.getByTestId('dashboard-total-deposit')).toHaveText(usd(10_000)) // $100.00 funded customer
 await expect(page.getByTestId('transfer-result')).toHaveText(/new balance \$[\d,]+\.\d{2}\./)
 
 // A transfer: compare before/after in cents (exact integer math)
@@ -417,20 +410,26 @@ const memoRow = rows.filter({ hasText: 'rent split' })
 await expect(memoRow).toHaveCount(1)
 await expect(memoRow).toContainText('-$25.00')
 
-// ── P2P happy path ─────────────────────────────────────────────────────────
-await page.getByTestId('p2p-recipient-email').fill('bob@zinc.test')
+// ── P2P happy path (always create an isolated recipient via newCustomer()) ──
+const recipient = await newCustomer({ firstName: 'Sam', lastName: 'Recipient' })
+await fund(customer, 10_000)
+await open(page, '/move-money')
+await page.getByTestId('p2p-recipient-email').fill(recipient.email)
 await page.getByTestId('p2p-lookup').click()
-await expect(page.getByTestId('p2p-recipient-name')).toHaveText('Sending to Bob Sutton')
+await expect(page.getByTestId('p2p-recipient-name')).toHaveText(`Sending to ${recipient.displayName}`)
 await fillAmount(page.getByTestId('p2p-amount'), 2500)
 await page.getByTestId('p2p-review').click()
 await expect(page.getByTestId('p2p-review-amount')).toHaveText('$25.00')
 await page.getByTestId('p2p-confirm').click()
-await expect(page.getByTestId('p2p-result')).toContainText('Sent $25.00 to Bob Sutton')
+await expect(page.getByTestId('p2p-result')).toContainText(`Sent $25.00 to ${recipient.displayName}`)
 
-// ── Seed in a beforeAll (only against a database you own) ───────────────────
-test.beforeAll(async ({ request }) => {
-  const res = await request.post('/api/admin/reset', { headers: { 'x-seed-token': process.env.ZINC_SEED_TOKEN! } })
-  expect(res.ok()).toBeTruthy()
+// ── Test isolation: NEVER call admin reset; use fixtures.ts per test ────────
+// `customer` signs you in as a fresh isolated customer ($0.00) and automatically
+// returns leftover test funds (`giveBack`) after each test completes.
+test('isolated customer example', async ({ page, customer, fund }) => {
+  await fund(customer, 1_000) // $10.00 in integer cents
+  await open(page, '/dashboard')
+  await expect(page.getByTestId('dashboard-total-deposit')).toHaveText('$10.00')
 })
 ```
 

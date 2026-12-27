@@ -5,7 +5,7 @@ You are working in a CYDEO Agentic QA lab repository simulating a real enterpris
 - **Test Management & Defect Tracking:** Live **ZincTM** (`mcp__zinctm__*`). Approved test cases, linked Playwright scripts, and verified product defects are recorded there.
 - **Requirements:** `PRD.md`. Every rule has an ID (`AUTH-1`, `XFER-3`, `BILL-2`, `P2P-4`, `PROF-1`, `SEC-1`…). Always cite exact rule IDs.
 - **UI Selector Contract:** `.cydeo/contract.md` lists **every** `data-testid` ZincBank has.
-- **Playwright Fixtures:** `fixtures.ts` (`test`, `expect`, `customer`, `newCustomer`, `signIn`, `fund`, `open`, `addPayee`, `apiPost`, `uniqueEmail`, `usd`, `dollars`).
+- **Playwright Fixtures & Page Objects:** `fixtures.ts` (`test`, `expect`, `customer`, `newCustomer`, `signIn`, `fund`, `open`, `addPayee`, `apiPost`, `uniqueEmail`, `usd`, `dollars`) and Page Objects in `pages/` (`pages/LoginPage.ts`, `pages/TransferPage.ts` — importable via `../pages/*`, `../../pages/*`, or `../../../pages/*`).
 
 ## Iron Rules
 1. **Never delete.** Never run `rm`, `git clean`, `git reset --hard`, or `git checkout .`, and never delete any file or folder (even ones you created). If something must be removed, name the path and stop.

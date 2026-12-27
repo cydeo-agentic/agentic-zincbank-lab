@@ -109,6 +109,50 @@ export function finalText(run) {
   return text;
 }
 
+function toOneLine(raw, maxLen = 116) {
+  const cleaned = String(raw ?? '')
+    .split('\n')
+    .map((l) => l.trim().replace(/^#+\s*/, '').replace(/^[-*]\s+/, ''))
+    .find((l) => l && !/^```/.test(l) && !/^[{}[\],]+$/.test(l)) ?? '';
+  const flat = cleaned.replace(/\s+/g, ' ').trim();
+  if (!flat) return '';
+  return flat.length > maxLen ? `${flat.slice(0, maxLen - 1)}…` : flat;
+}
+
+/**
+ * Extract up to `maxItems` crisp 1-line reasoning/decision highlights from a session or subagent JSONL recording.
+ * Prefers explicit `thought` parts when present and falls back to concise assistant turn summaries.
+ */
+export function reasoningHighlights(file, maxItems = 3) {
+  if (!file || !existsSync(file)) return [];
+  const thoughts = [];
+  const texts = [];
+  for (const line of readLines(file)) {
+    const r = parse(line);
+    if (r?.type !== 'assistant') continue;
+    for (const p of r.message?.parts ?? []) {
+      if (p?.thought === true && typeof p.text === 'string') {
+        const one = toOneLine(p.text);
+        if (one) thoughts.push(one);
+      } else if (typeof p?.thought === 'string') {
+        const one = toOneLine(p.thought);
+        if (one) thoughts.push(one);
+      } else if (typeof p?.text === 'string' && !p.thought) {
+        const one = toOneLine(p.text);
+        if (one) texts.push(one);
+      }
+    }
+  }
+  const source = thoughts.length ? thoughts : texts;
+  const deduped = [];
+  for (const item of source) {
+    if (deduped.at(-1) !== item) deduped.push(item);
+  }
+  if (deduped.length <= maxItems) return deduped;
+  if (maxItems <= 1) return [deduped.at(-1)];
+  return [deduped[0], ...deduped.slice(-(maxItems - 1))];
+}
+
 /** Every subagent run in this repository, oldest first, each with its parent session id. */
 export const allSubagentRuns = (cwd = process.cwd()) => agentSessions(cwd).flatMap((s) => s.subagents.map((r) => ({ ...r, sessionId: s.id })));
 

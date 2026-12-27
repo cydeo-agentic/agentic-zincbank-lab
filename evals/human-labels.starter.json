@@ -1,0 +1,38 @@
+[
+  {
+    "id": "EVAL-01",
+    "scenario": "Bill Pay ghost debit (P13 / BILL-2)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-01, then set verdict to PASS or FAIL."
+  },
+  {
+    "id": "EVAL-02",
+    "scenario": "Transfer dollars-as-cents + stale banner (P27 + P14 / XFER-3, XFER-4)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-02, then set verdict to PASS or FAIL."
+  },
+  {
+    "id": "EVAL-03",
+    "scenario": "Profile address not persisted (P20 / PROF-1)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-03, then set verdict to PASS or FAIL."
+  },
+  {
+    "id": "EVAL-04",
+    "scenario": "Broken locator after UI refactor drill (Kind: locator)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-04, then set verdict to PASS or FAIL."
+  },
+  {
+    "id": "EVAL-05",
+    "scenario": "P2P float cent truncation (P01 / P2P-2)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-05, then set verdict to PASS or FAIL."
+  },
+  {
+    "id": "EVAL-06",
+    "scenario": "P2P hidden review email (P26 / P2P-1)",
+    "verdict": "",
+    "notes": "Read labs/data/eval-golden-6.json for EVAL-06, then set verdict to PASS or FAIL."
+  }
+]

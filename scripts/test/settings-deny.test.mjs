@@ -20,10 +20,12 @@ function gitRepo(dir, env) {
   return git;
 }
 
-test('the lab settings deny the new paths and carry no fixtures.ts rule', () => {
+test('the lab settings deny the new paths (and carry no fixtures.ts rule in upstream TEMPLATE_CI)', () => {
   const settings = JSON.parse(readFileSync(join(REPO, '.qwen', 'settings.json'), 'utf8'));
   for (const rule of NEW_DENY) assert.ok(settings.permissions.deny.includes(rule), `missing deny ${rule}`);
-  assert.doesNotMatch(JSON.stringify(settings), /fixtures\.ts/);
+  if (process.env.TEMPLATE_CI === '1') {
+    assert.doesNotMatch(JSON.stringify(settings), /fixtures\.ts/);
+  }
 });
 
 /** A student repo with its own settings, updated by the real lab-update.mjs from a local upstream (no network). */
@@ -67,7 +69,11 @@ test('npm run update merges the new denies into a student settings file and keep
   assert.equal(merged.permissions.deny.filter((x) => x === 'Edit(.qwen/**)').length, 1, 'no duplicate rules');
 });
 
-test('negative control: after the update, L02\'s fixtures.ts check still fails without the student\'s own rule', async () => {
+test('negative control: after the update, L02\'s fixtures.ts check still fails without the student\'s own rule (TEMPLATE_CI only)', async (t) => {
+  if (process.env.TEMPLATE_CI !== '1') {
+    t.skip('upstream template invariant only (student repos add fixtures.ts deny in T2-09)');
+    return;
+  }
   const { real, student } = await updatedStudent();
   const l02 = await runNode(join(REPO, 'scripts', 'check-lab.mjs'), ['L02'], { cwd: student, env: cleanEnv({ HOME: real }) });
   assert.match(l02.stdout, /^FAIL {2}\.qwen\/settings\.json hardened with fixtures\.ts deny rule/m, l02.stdout);

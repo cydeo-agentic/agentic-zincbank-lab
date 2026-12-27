@@ -8,10 +8,10 @@
  *   npm run spec                       (gate + run all specs in tests/ except smoke)
  *
  * Checks BEFORE Playwright executes a single line:
- *   1. Safety     imports ONLY '../fixtures' (or '../../fixtures', '../../../fixtures', '@playwright/test'); zero machine access
- *   2. Contract   every getByTestId / [data-testid^="..."] exists in .cydeo/contract.md
+ *   1. Safety     imports ONLY '../fixtures', '../pages/*', '@playwright/test', or 'zod'; zero machine access (specs + imported POMs)
+ *   2. Contract   every getByTestId / [data-testid^="..."] in specs and imported POMs exists in .cydeo/contract.md
  *   3. Locators   zero CSS/XPath/getByRole/getByText/getByLabel; zero waitForTimeout, networkidle, page.goto, test.only, blanket skip
- *   4. Integrity  every approved case has one test with its exact expected values unchanged and every required test ID touched
+ *   4. Integrity  every approved case has one test with its exact expected values unchanged and every required test ID touched (directly or via POM)
  *
  * Outputs (never overwritten for failures):
  *   artifacts/status/<target>.json       gate verdict, pass/fail list, NEEDS REVIEW flags
@@ -27,7 +27,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readF
 import { basename, join, relative } from 'node:path';
 import { withBrowsersPath } from './lib/env.mjs';
 import { P, casesOf, contractCatalog, readAgentJson } from './lib/pipeline.mjs';
-import { OUT_DIR, failureKind, parseSpec, reportTests, specFiles, unsafeReasons } from './lib/specs.mjs';
+import { OUT_DIR, failureKind, parsePomStructure, parseSpec, pomCoverageForBlock, reportTests, resolvePomImports, specFiles, unsafeReasons } from './lib/specs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const targetArg = process.argv[2] ?? '';
@@ -111,17 +111,19 @@ function braceBlock(text, open) {
   return text.slice(open);
 }
 
-function checkSpecFile(file, expectedCases = null) {
+const pomCache = new Map();
+const checkedPoms = new Set();
+
+function checkSourceRules(file, parsed, { isPom = false } = {}) {
   const src = readFileSync(file, 'utf8');
-  const parsed = parseSpec(file);
 
   // 1. Safety
-  for (const reason of unsafeReasons(parsed)) problems.push(`${file}: ${reason}`);
+  for (const reason of unsafeReasons(parsed, { allowSiblingPages: isPom })) problems.push(`${file}: ${reason}`);
 
   // 2. Contract
   const stale = (index, id) => {
     const line = src.slice(0, index).split('\n').length;
-    const owner = parsed.tests.find((t) => t.line <= line && line <= t.endLine); // the test(...) block that contains it
+    const owner = isPom ? null : parsed.tests.find((t) => t.line <= line && line <= t.endLine); // the test(...) block that contains it
     locatorStops.push({ file, line, id, test: owner?.title ?? null, problem: problems.at(-1) });
   };
   for (const m of src.matchAll(/getByTestId\(\s*(['"`])([^'"`]*?)\1?\s*\)/g)) {
@@ -158,6 +160,26 @@ function checkSpecFile(file, expectedCases = null) {
   for (const h of parsed.hiders) problems.push(`${file}:${h.line}: ${h.call} hides failures`);
   for (const w of parsed.waits) problems.push(`${file}:${w.line}: ${w.call} fixed wait`);
 
+  return src;
+}
+
+function checkSpecFile(file, expectedCases = null) {
+  const parsed = parseSpec(file);
+  const src = checkSourceRules(file, parsed, { isPom: false });
+
+  // Scan every imported Page Object (`pages/*.ts`) under the exact same safety, contract, locator, and wait gates.
+  const pomResolved = resolvePomImports(file, process.cwd());
+  for (const miss of pomResolved.missing) {
+    problems.push(`${miss.from}: imported Page Object "${miss.specifier}" does not exist under pages/`);
+  }
+  for (const pomFile of pomResolved.files) {
+    if (!checkedPoms.has(pomFile)) {
+      checkedPoms.add(pomFile);
+      checkSourceRules(pomFile, parseSpec(pomFile), { isPom: true });
+    }
+    if (!pomCache.has(pomFile)) pomCache.set(pomFile, parsePomStructure(pomFile));
+  }
+
   // 4. Case coverage & expected-value immutability (for area backlog runs)
   if (expectedCases) {
     status.cases += expectedCases.length;
@@ -188,11 +210,18 @@ function checkSpecFile(file, expectedCases = null) {
       const whole = src.slice(start, next);
       const titleEnd = whole.search(/,\s*async\s*\(/);
       const block = withHelpers(titleEnd > 0 ? whole.slice(titleEnd) : whole);
-      blockHash[c.id] = createHash('sha256').update(block).digest('hex').slice(0, 12);
+      const pomCov = pomCoverageForBlock(block, pomResolved.bindings, pomCache);
+      const hashInput = pomCov.touchedPomFiles.size
+        ? `${block}\n${[...pomCov.touchedPomFiles].sort().map((f) => pomCache.get(f)?.text ?? '').join('\n')}`
+        : block;
+      blockHash[c.id] = createHash('sha256').update(hashInput).digest('hex').slice(0, 12);
       for (const id of c.testIds ?? []) {
         const prefix = id.includes('{') ? id.split('{')[0].replace(/-$/, '') : null;
-        const used = prefix ? block.includes(`${prefix}-`) : block.includes(`'${id}'`) || block.includes(`"${id}"`) || block.includes(`\`${id}\``);
-        if (!used) problems.push(`${c.id}: case requires test id "${id}" but the test never touches it (complete every step)`);
+        const usedDirect = prefix ? block.includes(`${prefix}-`) : block.includes(`'${id}'`) || block.includes(`"${id}"`) || block.includes(`\`${id}\``);
+        const usedViaPom = prefix
+          ? pomCov.prefixes.has(prefix) || [...pomCov.testIds].some((tid) => tid.startsWith(`${prefix}-`))
+          : pomCov.testIds.has(id);
+        if (!usedDirect && !usedViaPom) problems.push(`${c.id}: case requires test id "${id}" but the test never touches it (complete every step)`);
       }
       for (const e of c.expected ?? []) {
         if (e.value === null || e.value === undefined) continue;
