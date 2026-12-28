@@ -10,6 +10,7 @@
  *   npm run stage -- init tier1 [--dir <destDir>] [--link-node-modules]
  *   npm run stage -- unlock tier2 [--dir <destDir>]
  *   npm run stage -- unlock tier3 [--dir <destDir>]
+ *   npm run stage -- add <name> [--dir <destDir>]      (one starter file that a lesson asks for, e.g. prove-a-defect)
  */
 import { chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -144,6 +145,7 @@ function buildOfflinePayloads(manifest, sourceRoot) {
     capture(item.source, Boolean(item.executable));
   }
   capture('.cydeo/stages/tier2/qwen-settings.tier2.json');
+  for (const item of Object.values(manifest.stages['tier-2-harness'].addOns ?? {})) capture(item.source);
 
   for (const item of manifest.stages['tier-3-enterprise'].files ?? []) {
     capture(item.source, Boolean(item.executable));
@@ -192,10 +194,13 @@ export function initTier1({ dir = process.cwd(), sourceRoot = TEMPLATE_ROOT, lin
 
   if (copyingOut) {
     // Copy ONLY Tier 1 visible items + hidden disk runtime files (0 agents, 0 cases, 0 .husky traps).
-    for (const rel of t1.includeFiles) {
-      const from = join(srcRoot, rel);
-      const to = join(targetDir, rel);
-      if (!existsSync(from) || existsSync(to)) continue;
+    // `{ dest, source }` gives the student another file than the template's own (a beginner README, a one-page contract).
+    // A student repo has no `source`, so a copy made from one falls back to the file at `dest`.
+    for (const item of t1.includeFiles) {
+      const { dest, source } = typeof item === 'string' ? { dest: item, source: item } : item;
+      const from = [source, dest].map((rel) => join(srcRoot, rel)).find((file) => existsSync(file));
+      const to = join(targetDir, dest);
+      if (!from || existsSync(to)) continue;
       mkdirSync(dirname(to), { recursive: true });
       copyFileSync(from, to);
     }
@@ -299,6 +304,20 @@ export function unlockTier2({ dir = process.cwd(), sourceRoot = TEMPLATE_ROOT } 
   // 6. Persist stage state
   const state = recordStageState(targetDir, 'tier-2-harness');
   return { stage: state.stage, dir: targetDir, created, preserved, scriptsAdded, settingsAdded };
+}
+
+/**
+ * Copy one starter file that a lesson asks for (manifest `addOns`). It stays out of the unlock because the lesson first
+ * works without it (T2-16 compares the agent before and after the skill). Never overwrites.
+ */
+export function addStarter({ name, dir = process.cwd(), sourceRoot = TEMPLATE_ROOT } = {}) {
+  const targetDir = resolve(dir);
+  const item = loadManifest(targetDir).stages['tier-2-harness'].addOns?.[name];
+  if (!item) return null;
+  const payloads = readJson(join(targetDir, PAYLOAD_REL));
+  const content = readTemplateContent(item.source, { dir: targetDir, payloads, sourceRoot: resolve(sourceRoot) });
+  if (content === null) throw new Error(`Missing starter file ${item.source}`);
+  return { dest: item.dest, created: writeIfMissing(join(targetDir, item.dest), content) };
 }
 
 /** Non-destructively unlock `tier-3-enterprise` in `dir`. Never overwrites student edits. */
@@ -429,12 +448,21 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
 
   if (cmd === 'unlock' && (target === 'tier2' || target === 'tier-2-harness')) {
     const out = unlockTier2({ dir, sourceRoot });
-    console.log(`\nUnlocked ${out.stage} in ${out.dir}`);
-    console.log(`  Created (${out.created.length})   : ${out.created.join(', ') || 'none'}`);
-    console.log(`  Preserved (${out.preserved.length}) : ${out.preserved.join(', ') || 'none'}`);
-    console.log(`  Scripts added  : ${out.scriptsAdded.join(', ') || 'none'}`);
-    console.log(`  Settings merged: ${out.settingsAdded.length} new rule(s)\n`);
+    const tour = loadManifest(dir).stages[out.stage].tour ?? [];
+    console.log(`\nUnlocked ${out.stage}. Nothing you wrote was changed.\n`);
+    console.log('New in your file list (30 seconds, nothing to learn yet):');
+    for (const [name, what] of tour) console.log(`  ${name.padEnd(18)}${what}`);
+    console.log('\nEach lesson uses one of them and tells you which.\n');
     process.exit(0);
+  }
+
+  if (cmd === 'add' && target) {
+    const out = addStarter({ name: target, dir, sourceRoot });
+    if (out) {
+      console.log(out.created ? `\nAdded ${out.dest}\n` : `\n${out.dest} is already there, so nothing was changed.\n`);
+      process.exit(0);
+    }
+    console.log(`\nThere is no starter called "${target}".`);
   }
 
   if (cmd === 'unlock' && (target === 'tier3' || target === 'tier-3-enterprise')) {
@@ -453,5 +481,6 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   console.log('  npm run stage -- init tier1 [--dir <destDir>] [--link-node-modules]');
   console.log('  npm run stage -- unlock tier2 [--dir <destDir>]');
   console.log('  npm run stage -- unlock tier3 [--dir <destDir>]');
+  console.log('  npm run stage -- add prove-a-defect [--dir <destDir>]');
   process.exit(2);
 }

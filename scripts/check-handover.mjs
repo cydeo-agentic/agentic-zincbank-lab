@@ -5,6 +5,7 @@
  * carries forward exact ZincBank Case IDs & PRD rule IDs verbatim after `/clear`.
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { SELF_PACED } from './lib/self-paced.mjs';
 
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
 const results = [];
@@ -29,7 +30,7 @@ check('post-clear session preserved every case ID verbatim from HANDOVER.md', hI
 check('post-clear session preserved PRD rule IDs verbatim', hRules.length > 0 && matchedRules.length >= 1,
   `${matchedRules.length}/${hRules.length} matched (${matchedRules.join(', ')})`);
 
-console.log('\nSession 3 · Clean Shift-Change Handover Proof\n');
+console.log(`\n${SELF_PACED ? '' : 'Session 3 · '}Clean Shift-Change Handover Proof\n`);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const fails = results.filter((r) => !r.ok).length;
 console.log(`\n${fails ? `${fails} check(s) failed.` : 'All handover proof present.'}\n`);

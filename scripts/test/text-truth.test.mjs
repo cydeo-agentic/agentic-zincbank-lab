@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { prdRules } from '../lib/pipeline.mjs';
-import { REPO, cleanEnv, fakeHomes, fakePlaywright, labCopy, mockServer, runNode, tempDir } from './helpers/lab.mjs';
+import { REPO, cleanEnv, fakeHomes, fakePlaywright, labCopy, mockServer, runNode, tempDir, templateOnly } from './helpers/lab.mjs';
 
 function labDocs(dir = join(REPO, 'labs')) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -14,7 +14,7 @@ function labDocs(dir = join(REPO, 'labs')) {
   });
 }
 
-test('README and the sheets advertise exactly the catch-ups catchup.mjs has', async () => {
+test('README and the sheets advertise exactly the catch-ups catchup.mjs has', templateOnly, async () => {
   const usage = (await runNode(join(REPO, 'scripts', 'catchup.mjs'), [], { cwd: tempDir('catchup'), env: cleanEnv() })).stdout;
   const supported = usage.match(/<([A-Z0-9|]+)>/)?.[1].split('|') ?? [];
   assert.ok(supported.length > 0, usage);

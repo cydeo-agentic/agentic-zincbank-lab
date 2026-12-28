@@ -10,6 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { contextDocProblems } from './lib/context-doc.mjs';
 import { contractCatalog, isContractId } from './lib/pipeline.mjs';
 import { buildLabReceipt, syncReceiptToHive, writeLocalReceipts } from './lib/receipt.mjs';
 import { parseSpec, specFiles, unsafeReasons } from './lib/specs.mjs';
@@ -23,7 +24,8 @@ export async function runTier2Check({ noSync = false } = {}) {
 
   // 1. Context Engineering & Clean Handover (Stage 4)
   const ctx = read('CONTEXT.md');
-  check('CONTEXT.md exists (>= 200 chars) and excludes Slack chatter', ctx.length >= 200 && /slack/i.test(ctx), `${ctx.length} chars`);
+  const { size, stale } = contextDocProblems(ctx);
+  check('CONTEXT.md is a short page and passes on no limit that the PRD does not have', size.length + stale.length === 0, [...size, ...stale].join('; '));
   if (ctx) evidencePaths.push('CONTEXT.md');
   const handover = spawnSync('npm', ['run', '--silent', 'check:handover'], { encoding: 'utf8' });
   check('Clean shift-change handover verified (npm run check:handover)', handover.status === 0);

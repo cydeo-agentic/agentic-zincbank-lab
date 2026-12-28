@@ -1,10 +1,11 @@
 /**
- * Session 8 App-Side Exploit PoC Suite ("No Exploit PoC, No Credit").
+ * App-Side Exploit PoC Suite ("No Exploit PoC, No Credit").
  * Runs against BASE_URL (default https://zincbank.cydeo.io) using fresh isolated customers ONLY.
  *
  * Expected outcome:
- *   - On vulnerable prod (https://zincbank.cydeo.io): RED (proves live P11 IDOR & missing headers!)
- *   - On patched public build (BASE_URL=https://zincbank-lab.vercel.app -g SEC-01): GREEN (404 BOLA defense!)
+ *   - npm run security:gate, on vulnerable prod (https://zincbank.cydeo.io): RED (proves live P11 IDOR & missing headers!)
+ *   - npm run security:patched, SEC-01 on the patched public build (https://zincbank-lab.vercel.app): GREEN (404 BOLA defense!)
+ *   - SEC-02 stays RED on both: neither bank sends the header yet. Leave it red. It is an honest open finding.
  */
 import { expect, test } from '../fixtures';
 

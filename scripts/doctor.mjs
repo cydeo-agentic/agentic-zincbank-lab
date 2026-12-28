@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isAgentShell, readEnv, realHome, withBrowsersPath } from './lib/env.mjs';
+import { SELF_PACED } from './lib/self-paced.mjs';
 import { zinctmSession } from './lib/zinctm.mjs';
 
 const BRIEF = process.argv.includes('--brief');
@@ -92,7 +93,9 @@ record('ZincBank live', health.status === 200 ? 'PASS' : 'FAIL',
 
 // 6. Optional ZincBank funder login in .env (only needed in S6 for funded money-moving specs; WARN so S2-S5 never block)
 const hasFunder = Boolean((env.ZB_FUNDER_EMAIL && env.ZB_FUNDER_PASSWORD) || env.ZB_FUNDERS);
-if (!hasFunder) {
+if (!hasFunder && SELF_PACED) {
+  record('ZincBank funder login', 'WARN', 'not set yet (lesson T1-14 sets it up)', 'Run: npm run setup -- --auto');
+} else if (!hasFunder) {
   record('ZincBank funder login', 'WARN', 'not set yet (needed in S6 for transfers/billpay/p2p)', 'Before S6, run: npm run setup');
 } else if (env.ZB_FUNDER_EMAIL && env.ZB_FUNDER_PASSWORD) {
   const login = await http(`${BASE}/api/auth/login`, {
@@ -153,7 +156,11 @@ writeFileSync(OUT, JSON.stringify({
   results: results.map(({ name, status, detail }) => ({ name, status, detail })),
 }, null, 2) + '\n');
 
-if (BRIEF) {
+const onlySignInMissing = fails === 1 && results.some((r) => r.name === 'AI Lab login' && r.detail === 'not logged in');
+if (BRIEF && SELF_PACED && onlySignInMissing) {
+  // The first line a beginner sees in the terminal, several lessons before the sign-in lesson.
+  console.log("\nYour lab is ready. You are not signed in yet. That's normal until lesson T1-14.\n");
+} else if (BRIEF) {
   console.log(`\nZincBank doctor: ${verdict}: ${results.length - fails - warns} pass, ${warns} warn, ${fails} fail. ${fails ? 'Run: npm run doctor' : 'Ready.'}\n`);
 } else {
   console.log(`\nCYDEO Agentic QA · ZincBank + ZincTM Lab · doctor (${BASE})\n`);
@@ -162,6 +169,6 @@ if (BRIEF) {
     if (r.fix) console.log(`      -> ${r.fix}`);
   }
   console.log(`\nVerdict: ${verdict} (${fails} fail, ${warns} warn). Saved ${OUT}\n`);
-  if (IN_AGENT) console.log('This ran inside the agent, so artifacts/doctor.json was left alone. For check:lab L00, run npm run doctor in Terminal 1.\n');
+  if (IN_AGENT) console.log(`This ran inside the agent, so artifacts/doctor.json was left alone. ${SELF_PACED ? 'For your own result' : 'For check:lab L00'}, run npm run doctor in Terminal 1.\n`);
 }
 process.exit(fails ? 1 : 0);

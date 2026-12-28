@@ -2,6 +2,7 @@
 // - No network: every URL a script could call points at 127.0.0.1 (a local mock or a closed port).
 // - No real HOME: every child process gets a fake HOME and a fake CYDEO_REAL_HOME.
 // - Nothing is ever deleted: temp folders come from mkdtemp and are left in place.
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -13,6 +14,11 @@ export const DEAD_URL = 'http://127.0.0.1:9'; // nothing listens here: connectio
 const PTY_HELPER = join(import.meta.dirname, 'pty_run.py');
 
 export const tempDir = (tag = 'tmp') => mkdtempSync(join(tmpdir(), `aqlab-${tag}-`));
+
+/** True in a self-paced student repo (`npm run stage` writes .cydeo/stage.json). It has no live-class lab sheets. */
+export const STUDENT_COPY = existsSync(join(REPO, '.cydeo', 'stage.json'));
+/** node:test options for a test that reads files only the template repo has. */
+export const templateOnly = { skip: STUDENT_COPY ? 'template repo only: this is a student repo' : false };
 
 const LAB_PARTS = ['scripts', 'cases', '.cydeo', '.qwen', 'labs', 'pages', 'tests', 'PRD.md', 'package.json', 'AGENTS.md', 'fixtures.ts',
   'agents.config.ts', 'playwright.config.ts', 'tsconfig.json', 'eslint.config.js', 'hooks', 'docs', 'evals', 'mcp'];
@@ -71,6 +77,15 @@ export function run(cmd, args = [], { cwd = REPO, env = cleanEnv(), input, timeo
 }
 
 export const runNode = (script, args = [], opts = {}) => run(process.execPath, [script, ...args], opts);
+
+/** Run `check:brick <id> [answer]` in <dir> and return the lines that failed (an empty list means the brick passed). */
+export async function brick(dir, id, env = cleanEnv(), answer = []) {
+  const r = await runNode('scripts/check-brick.mjs', [id, ...answer, '--no-sync'], { cwd: dir, env });
+  assert.match(r.stdout, new RegExp(`LEGO Brick AC Check · ${id}`), r.out);
+  const fails = r.stdout.split('\n').filter((l) => l.startsWith('FAIL  ')).map((l) => l.slice(6));
+  assert.equal(r.code, fails.length ? 1 : 0, r.out);
+  return fails;
+}
 
 /** An executable stub (a Node script) in <dir>; put <dir> first on PATH to shadow a real command. */
 export function fakeBin(dir, name, body) {

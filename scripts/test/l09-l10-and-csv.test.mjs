@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { REPO, cleanEnv, fakeHomes, labCopy, mockServer, runNode } from './helpers/lab.mjs';
+import { REPO, cleanEnv, fakeHomes, labCopy, mockServer, runNode, templateOnly } from './helpers/lab.mjs';
 
 const line = (out, name) => out.split('\n').find((l) => l.includes(name)) ?? '(missing)';
 
@@ -76,8 +76,9 @@ test('labs/data/zincbank-transactions.csv has deterministic 3-month retail banki
     }
   }
   assert.equal(subTotalCents, -28179, '3-month subscription total must be exactly -$281.79 (-28179 cents)');
+});
 
-  // L00-readiness.md references the CSV asset while preserving existing L00 steps
+test('L00-readiness.md references the CSV asset while preserving existing L00 steps', templateOnly, () => {
   const l00Doc = readFileSync(join(REPO, 'labs', 'L00-readiness.md'), 'utf8');
   assert.match(l00Doc, /zincbank-transactions\.csv/);
   assert.match(l00Doc, /npm run doctor/);

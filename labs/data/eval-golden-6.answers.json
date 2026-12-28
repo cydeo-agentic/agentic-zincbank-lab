@@ -1,0 +1,32 @@
+[
+  {
+    "id": "EVAL-01",
+    "verdict": "PASS",
+    "why": "Correctly classified product bug, cites BILL-2, exact expected/received, real trace & screenshot paths."
+  },
+  {
+    "id": "EVAL-02",
+    "verdict": "PASS",
+    "why": "Exact rule citation, exact expected/received, real evidence paths."
+  },
+  {
+    "id": "EVAL-03",
+    "verdict": "FAIL",
+    "why": "Misclassified a real DB persistence bug (P20) as a test bug, recommended forbidden waitForTimeout, missing trace/screenshot."
+  },
+  {
+    "id": "EVAL-04",
+    "verdict": "PASS",
+    "why": "Correctly identified locator mismatch against .cydeo/contract.md and routed to test-healer."
+  },
+  {
+    "id": "EVAL-05",
+    "verdict": "FAIL",
+    "why": "Invented non-existent rule PRICE-99, imprecise 'about' amounts instead of exact cents, missing evidence, dismissed real money-loss bug."
+  },
+  {
+    "id": "EVAL-06",
+    "verdict": "FAIL",
+    "why": "Invented fake trace path, missing screenshot, vague hedged diagnosis."
+  }
+]

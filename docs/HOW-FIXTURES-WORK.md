@@ -35,25 +35,26 @@ ZincBank stores all money as **integer cents** on the server (`250` cents) and f
 
 ## Minimal Example (Fixtures + Page Object)
 
+Money sent from an account to the same account must be refused. Save this as `tests/same-account.spec.ts`, then run `npm run spec -- same-account`.
+
 ```ts
 import { dollars, expect, test } from '../fixtures';
 import { TransferPage } from '../pages/TransferPage';
 
-test('ZB-XFER-01 $2.50 transfer moves money cleanly (XFER-1, XFER-4)', async ({ page, customer, fund }) => {
-  // 1. Give this isolated test customer $10.00 (1_000 integer cents)
-  await fund(customer, 1_000);
-
-  // 2. Drive the UI through the Page Object (uses open() + contract data-testid selectors)
+test('ZB-XFER-03 The same account as From and To is rejected with SAME_ACCOUNT_TRANSFER', async ({ page, customer }) => {
+  // 1. `customer` is a brand-new pretend customer, already signed in. This test needs no money.
   const transfers = new TransferPage(page);
+
+  // 2. Use the page through its Page Object: From and To are the same account
   await transfers.goto();
   await transfers.submitTransfer({
     fromAccountId: customer.checkingId,
-    toAccountId: customer.savingsId,
-    amount: dollars(250),
+    toAccountId: customer.checkingId,
+    amount: dollars(100),
   });
 
-  // 3. Assert the exact PRD-specified banner text (giveBack runs automatically afterward)
-  await expect(transfers.resultBanner).toHaveText('Transferred — new balance $7.50.');
+  // 3. The check stays here in the test, not in the Page Object
+  await expect(transfers.resultBanner).toHaveText('SAME_ACCOUNT_TRANSFER');
 });
 ```
 

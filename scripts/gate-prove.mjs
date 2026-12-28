@@ -11,7 +11,9 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { SELF_PACED } from './lib/self-paced.mjs';
 
+const STEP = SELF_PACED ? '' : ' (step 2)'; // a step of the live-class sheet L02
 const PROOF = 'artifacts/L02/gate-blocked.txt';
 const RULE = 'no-wait-for-timeout';
 const isProof = (text) => /no-wait-for-timeout|waitForTimeout/.test(text); // the same pattern check:lab L02 accepts
@@ -33,9 +35,10 @@ if (code !== 0 && isProof(out)) {
   mkdirSync(dirname(PROOF), { recursive: true });
   writeFileSync(PROOF, `$ npm run gate   (exit ${code} at ${new Date().toISOString()})\n\n${out}`);
   console.log(`\nPROOF SAVED: ${PROOF}. The gate blocked the fixed wait (playwright/${RULE}).`);
+  if (SELF_PACED) console.log('L02 is only a folder name. It is not a lesson and not a layer of your harness.');
   process.exit(0);
 }
 console.log(code === 0
-  ? '\nNO PROOF: the gate passed, so nothing was blocked. Have the agent add the waitForTimeout (step 2), then run npm run gate:prove again.'
-  : `\nNO PROOF: the gate failed, but not on playwright/${RULE}. Fix those errors, add the wait (step 2), then run npm run gate:prove again.`);
+  ? `\nNO PROOF: the gate passed, so nothing was blocked. Have the agent add the waitForTimeout${STEP}, then run npm run gate:prove again.`
+  : `\nNO PROOF: the gate failed, but not on playwright/${RULE}. Fix those errors, add the wait${STEP}, then run npm run gate:prove again.`);
 process.exit(1);

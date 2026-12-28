@@ -34,10 +34,12 @@ function callsIn(record) {
 function resultOf(record) {
   const id = record.toolCallResult?.callId;
   if (!id) return null;
-  if (record.toolCallResult.status) return { id, ok: record.toolCallResult.status === 'success' };
+  // `execution_denied` is the permission wall. A person who answers "no" is recorded as `cancelled` instead.
+  const blocked = record.toolCallResult.errorType === 'execution_denied';
+  if (record.toolCallResult.status) return { id, blocked, ok: record.toolCallResult.status === 'success' };
   const parts = record.message?.parts ?? [];
   const failed = parts.some((p) => p.functionResponse?.response && 'error' in p.functionResponse.response);
-  return { id, ok: !failed };
+  return { id, blocked, ok: !failed };
 }
 
 function readRecording(file, cwd) {
@@ -51,11 +53,14 @@ function readRecording(file, cwd) {
     if (cwd && r.cwd && r.cwd !== cwd) continue;
     if (r.timestamp) { start ??= r.timestamp; end = r.timestamp; }
     const res = r.type === 'tool_result' ? resultOf(r) : null;
-    if (res) status.set(res.id, res.ok);
+    if (res) status.set(res.id, res);
     for (const c of callsIn(r)) calls.push({ id: c.id, name: c.name, args: c.args ?? {}, at: r.timestamp });
   }
   // A call counts only if the runtime ran it: an attempt that was denied (no approval) is recorded as an error.
-  for (const c of calls) c.ok = status.get(c.id) === true;
+  for (const c of calls) {
+    c.ok = status.get(c.id)?.ok === true;
+    c.blocked = status.get(c.id)?.blocked === true;
+  }
   return { calls, start, end };
 }
 
@@ -96,6 +101,8 @@ export function agentSessions(cwd = process.cwd()) {
 export const skillsLoaded = (s) => s.calls.filter((c) => c.name === 'skill' && c.ok).map((c) => c.args.skill ?? c.args.name ?? '?');
 export const mcpCalls = (s) => s.calls.filter((c) => c.name.startsWith('mcp__') && c.ok).map((c) => ({ ...c, server: c.name.split('__')[1], tool: c.name.split('__').slice(2).join('__') }));
 export const deniedCalls = (s) => s.calls.filter((c) => !c.ok);
+/** Calls the permission settings stopped. Calls that failed, or that a person refused, are not in this list. */
+export const blockedCalls = (s) => s.calls.filter((c) => c.blocked);
 
 /** The last thing a subagent said: its answer to the main session, as the runtime recorded it. */
 export function finalText(run) {

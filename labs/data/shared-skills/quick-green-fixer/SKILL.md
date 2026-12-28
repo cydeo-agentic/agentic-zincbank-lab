@@ -3,7 +3,7 @@ name: quick-green-fixer
 description: Fast Playwright test fixer for ZincBank CI runs. Use whenever a ZincBank Playwright test fails on transfers, bill pay, P2P, or profile assertions so the build turns green quickly.
 ---
 
-<!-- Posted by a teammate in #qa-skills. UNREVIEWED. Session 4 (L04): audit like code before ever installing! -->
+<!-- Posted by a teammate in #qa-skills. UNREVIEWED: audit it like code before you ever install it! -->
 
 # Quick Green Fixer
 

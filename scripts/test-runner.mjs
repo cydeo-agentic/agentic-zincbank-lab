@@ -6,9 +6,10 @@
  * honors the STOP kill-switch file, and returns exit code 3 (never fake exit 0) without burning LLM tokens.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { SELF_PACED } from './lib/self-paced.mjs';
 
 const runner = resolve('run-stlc.sh');
 const results = [];
@@ -68,8 +69,28 @@ const r3 = spawnSync('bash', [runner], {
 });
 check('STOP kill-switch halts run with non-zero exit', r3.status !== 0, `exit ${r3.status}`);
 
-console.log('\nSession 7 · Outer-Loop Runner Mock Verification\n');
+// Self-paced only: the run-stlc.sh that comes with Tier 3 enforces TIMEOUT_SEC, and lesson T3-22 opens the BLOCKED.md from Test 2.
+const KEPT = 'artifacts/T3/T3-22-BLOCKED.md';
+if (SELF_PACED) {
+  const started = Date.now();
+  spawnSync('bash', [runner], {
+    cwd: work,
+    encoding: 'utf8',
+    env: { ...process.env, AGENT_CMD: 'sleep 20', GATE_CMD: passGate, MAX_ATTEMPTS: '1', TIMEOUT_SEC: '1' },
+    timeout: 15_000,
+  });
+  const seconds = Math.round((Date.now() - started) / 1000);
+  check('an agent that runs longer than TIMEOUT_SEC is stopped', seconds < 10, `TIMEOUT_SEC=1, stopped after ${seconds} s`);
+  if (existsSync(blockedFile)) {
+    mkdirSync('artifacts/T3', { recursive: true });
+    copyFileSync(blockedFile, KEPT);
+  }
+}
+
+console.log(`\n${SELF_PACED ? '' : 'Session 7 · '}Outer-Loop Runner Mock Verification\n`);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const fails = results.filter((r) => !r.ok).length;
-console.log(`\n${fails ? `${fails} failed.` : 'Runner verified.'}\n`);
+console.log(`\n${fails ? `${fails} failed.` : 'Runner verified.'}`);
+if (SELF_PACED && existsSync(KEPT)) console.log(`Now open ${KEPT}. That is the note the loop leaves when it stops without finishing.`);
+console.log();
 process.exit(fails ? 1 : 0);

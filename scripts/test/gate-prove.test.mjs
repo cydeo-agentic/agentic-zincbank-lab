@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { REPO, cleanEnv, runNode, tempDir } from './helpers/lab.mjs';
+import { REPO, cleanEnv, runNode, tempDir, templateOnly } from './helpers/lab.mjs';
 
 const SCRIPT = join(REPO, 'scripts', 'gate-prove.mjs');
 const PROOF = join('artifacts', 'L02', 'gate-blocked.txt');
@@ -20,9 +20,12 @@ function sandbox() {
   return { dir, prove, proof: join(dir, PROOF) };
 }
 
-test('package.json has gate:prove and L02 uses it instead of tee', () => {
+test('package.json has gate:prove', () => {
   const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['gate:prove'], 'node scripts/gate-prove.mjs');
+});
+
+test('the L02 sheet uses gate:prove instead of tee', templateOnly, () => {
   const l02 = readFileSync(join(REPO, 'labs', 'L02-harness-and-gates.md'), 'utf8');
   assert.match(l02, /npm run gate:prove/);
   assert.doesNotMatch(l02, /\|\s*tee\s+artifacts\/L02\/gate-blocked\.txt/);

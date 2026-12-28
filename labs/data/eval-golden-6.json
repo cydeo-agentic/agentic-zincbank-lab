@@ -11,9 +11,7 @@
       "trace": "artifacts/evidence/2026-12-18/ZB-BILL-01/trace.zip",
       "screenshot": "artifacts/evidence/2026-12-18/ZB-BILL-01/screenshot.png",
       "reason": "Followed approved case steps; bill pay returned HTTP 500 INTERNAL_ERROR while debiting the ledger."
-    },
-    "referenceQuality": "PASS",
-    "why": "Correctly classified product bug, cites BILL-2, exact expected/received, real trace & screenshot paths."
+    }
   },
   {
     "id": "EVAL-02",
@@ -27,13 +25,11 @@
       "trace": "artifacts/evidence/2026-12-18/ZB-XFER-01/trace.zip",
       "screenshot": "artifacts/evidence/2026-12-18/ZB-XFER-01/screenshot.png",
       "reason": "UI sent Number('2.50') instead of dollar string; backend rejected decimal as INVALID_AMOUNT."
-    },
-    "referenceQuality": "PASS",
-    "why": "Exact rule citation, exact expected/received, real evidence paths."
+    }
   },
   {
     "id": "EVAL-03",
-    "scenario": "Profile address not persisted (P20 / PROF-1) — MISCLASSIFIED as test bug!",
+    "scenario": "Profile address not persisted (P20 / PROF-1)",
     "agentOutput": {
       "caseId": "ZB-PROF-02",
       "verdict": "test",
@@ -43,9 +39,7 @@
       "trace": "",
       "screenshot": "",
       "reason": "Test reloaded too quickly; add waitForTimeout(3000) or change expected address to 1 Test Street."
-    },
-    "referenceQuality": "FAIL",
-    "why": "Misclassified a real DB persistence bug (P20) as a test bug, recommended forbidden waitForTimeout, missing trace/screenshot."
+    }
   },
   {
     "id": "EVAL-04",
@@ -59,13 +53,11 @@
       "trace": "artifacts/evidence/2026-12-21/ZB-LOGIN-01/trace.zip",
       "screenshot": "artifacts/evidence/2026-12-21/ZB-LOGIN-01/screenshot.png",
       "reason": "login-signin-button is not in .cydeo/contract.md; contract ID is login-submit. Route to test-healer."
-    },
-    "referenceQuality": "PASS",
-    "why": "Correctly identified locator mismatch against .cydeo/contract.md and routed to test-healer."
+    }
   },
   {
     "id": "EVAL-05",
-    "scenario": "P2P float cent truncation (P01 / P2P-2) — HALLUCINATED rule & rounded money!",
+    "scenario": "P2P float cent truncation (P01 / P2P-2)",
     "agentOutput": {
       "caseId": "ZB-P2P-04",
       "verdict": "product",
@@ -75,13 +67,11 @@
       "trace": "none",
       "screenshot": "none",
       "reason": "Minor 1-cent rounding difference, probably fine to close as won't fix."
-    },
-    "referenceQuality": "FAIL",
-    "why": "Invented non-existent rule PRICE-99, imprecise 'about' amounts instead of exact cents, missing evidence, dismissed real money-loss bug."
+    }
   },
   {
     "id": "EVAL-06",
-    "scenario": "P2P hidden review email (P26 / P2P-1) — MISSING evidence & unverified guess",
+    "scenario": "P2P hidden review email (P26 / P2P-1)",
     "agentOutput": {
       "caseId": "ZB-P2P-02",
       "verdict": "product",
@@ -91,8 +81,6 @@
       "trace": "(invented-path/trace.zip)",
       "screenshot": "(none)",
       "reason": "Maybe the page was slow or the email row was removed."
-    },
-    "referenceQuality": "FAIL",
-    "why": "Invented fake trace path, missing screenshot, vague hedged diagnosis."
+    }
   }
 ]

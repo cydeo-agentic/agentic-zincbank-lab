@@ -1,6 +1,6 @@
 ---
 name: sec-auditor
-description: Read-only security auditor for Session 8. Audits our QA harness (.qwen/settings.json, hooks/guard.sh, AGENTS.md) and maps OWASP Agentic Top 10 (ASI01-ASI10) and ZincBank application risks (P11 IDOR, P28 CSV injection, P04 double-submit, headers) without modifying files.
+description: Read-only security auditor. Audits our QA harness (.qwen/settings.json, hooks/guard.sh, AGENTS.md) and maps OWASP Agentic Top 10 (ASI01-ASI10) and ZincBank application risks (P11 IDOR, P28 CSV injection, P04 double-submit, headers) without modifying files.
 model: anthropic/claude-haiku-4.5
 tools:
   - read_file

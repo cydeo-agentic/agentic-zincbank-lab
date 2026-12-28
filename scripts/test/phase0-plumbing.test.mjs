@@ -4,7 +4,7 @@
 //   - Live agents.config.ts <-> .qwen/agents/*.md sync & drift detection
 //   - Sanitized .cydeo/contract.md §13
 //   - Tier 2 connect.mjs decoupling & agent-trace.mjs reasoning highlights
-//   - check-brick.mjs (all 87 IDs) + LabReceipt Hive schema & non-blocking sync
+//   - check-brick.mjs (all 90 IDs) + LabReceipt Hive schema & non-blocking sync
 //   - setup.mjs --auto (skips reveal when .env valid; auto-writes chmod 600 from Hive) & reset-my-data.mjs
 //   - Student-safe CI (settings-deny.test.mjs passes without TEMPLATE_CI=1)
 // Strictly additive: zero network, zero real HOME, zero file deletions.
@@ -251,11 +251,11 @@ test('connect.mjs passes STLC agents check in tier-2-harness even with 0 agents'
   assert.match(r.stdout, /^PASS\s+STLC agents \(\.qwen\/agents\)/m, r.stdout);
 });
 
-// ── 6. check-brick.mjs (87 bricks + LabReceipt + Hive sync) ───────────────────
+// ── 6. check-brick.mjs (90 bricks + LabReceipt + Hive sync) ───────────────────
 
-test('check-brick.mjs covers all 87 canonical bricks and syncs valid LabReceipt payload to Hive', async (t) => {
-  assert.equal(ALL_BRICK_IDS.length, 87, `expected 87 bricks (25+24+30+8), got ${ALL_BRICK_IDS.length}`);
-  for (const sample of ['T1-01', 'T1-25', 'T2-01', 'T2-24', 'T3-01', 'T3-30', 'OPT-01', 'OPT-08']) {
+test('check-brick.mjs covers all 90 canonical bricks and syncs valid LabReceipt payload to Hive', async (t) => {
+  assert.equal(ALL_BRICK_IDS.length, 90, `expected 90 bricks (26+25+31+8), got ${ALL_BRICK_IDS.length}`);
+  for (const sample of ['T1-01', 'T1-26', 'T2-01', 'T2-25', 'T3-01', 'T3-31', 'OPT-01', 'OPT-08']) {
     assert.ok(ALL_BRICK_IDS.includes(sample), `missing brick ${sample}`);
   }
 
@@ -272,6 +272,9 @@ test('check-brick.mjs covers all 87 canonical bricks and syncs valid LabReceipt 
   t.after(() => hive.close());
 
   const lab = labCopy('brick-receipt');
+  // T3-02 passes only after a change: here the version that shipped had another turn cap.
+  const shipped = readFileSync(join(lab, 'agents.config.ts'), 'utf8').replace(/maxTurns: \d+/, 'maxTurns: 99');
+  writeFileSync(join(lab, '.cydeo', 'stages', 'payloads.json'), JSON.stringify({ files: { 'agents.config.ts': shipped } }));
   const { real } = fakeHomes('brick-receipt');
   mkdirSync(join(real, '.cydeo'), { recursive: true });
   writeFileSync(join(real, '.cydeo', 'config.json'), JSON.stringify({ token: 'cydeo_test_tok_123', hiveUrl: hive.url }));

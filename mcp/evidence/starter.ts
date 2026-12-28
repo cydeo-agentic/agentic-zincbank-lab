@@ -1,7 +1,7 @@
 /**
  * T2-15 Starter Skeleton — Read-Only MCP Tool (`mcp/evidence/starter.ts`).
  *
- * Copy this starter to `mcp/evidence/server.ts` and complete the TODO steps below.
+ * Copy this starter to `mcp/evidence/server.ts` and fill in the empty list in step 3. Everything else is finished.
  * Then test it deterministically with:
  *   node scripts/mcp-smoke.mjs
  *
@@ -25,7 +25,7 @@ server.registerTool(
   {
     title: 'Read ZincBank Failure Evidence',
     description: 'Read-only lookup of Playwright status JSON for a ZincBank test area.',
-    // Code-level allow-list: only letters, digits, dots, underscores, and hyphens (blocks ../ traversal).
+    // Zod (`z`) checks what the agent sends in. Allowed: letters, digits, dots, underscores, hyphens (so `../` is refused).
     inputSchema: {
       area: z.string().regex(/^[a-zA-Z0-9._-]+$/),
     },
@@ -34,19 +34,21 @@ server.registerTool(
   async ({ area }) => {
     mkdirSync('artifacts/L04', { recursive: true });
 
-    // TODO (T2-15 Step 1): Resolve the safe path inside `artifacts/status/<area>.json`.
+    // 1. Build the one path this tool may read: `artifacts/status/<area>.json`.
     const file = join('artifacts', 'status', `${area}.json`);
     const found = existsSync(file);
 
-    // TODO (T2-15 Step 2): Parse the status JSON when found, or return a clean empty structure (never hallucinate).
+    // 2. Read it. No file means an empty list, never a guess.
     const data = found
       ? (JSON.parse(readFileSync(file, 'utf8')) as { tests?: Array<{ status: string }> })
       : { tests: [] };
 
-    // TODO (T2-15 Step 3): Filter down to non-passing tests so the agent sees exact failure evidence.
-    const failed = (data.tests ?? []).filter((t) => t.status !== 'passed');
+    // 3. TODO: keep only the tests that did not pass. `data.tests` is the full list, and the tool now returns none of it.
+    //    Put this in place of the empty list `[]`:  (data.tests ?? []).filter((t) => t.status !== 'passed')
+    //    Read it as: from all tests, keep each test whose status is not "passed".
+    const failed: Array<{ status: string }> = [];
 
-    // TODO (T2-15 Step 4): Append an audit line to `artifacts/L04/calls.log` on every call.
+    // 4. Write one line to `artifacts/L04/calls.log` on every call.
     appendFileSync(
       'artifacts/L04/calls.log',
       `${new Date().toISOString()} read_failure_evidence ${area} ${failed.length}\n`,

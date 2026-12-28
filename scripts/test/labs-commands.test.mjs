@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import test from 'node:test';
-import { REPO } from './helpers/lab.mjs';
+import { REPO, templateOnly } from './helpers/lab.mjs';
 
 function labDocs(dir = join(REPO, 'labs')) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -37,7 +37,7 @@ const createdBy = (file) => [...readFileSync(file, 'utf8').matchAll(/\b(?:write|
 const existsAtStage = (path, n) => existsSync(join(REPO, path))
   || numbered.some((f) => stageOf(f) <= n && createdBy(f).some((c) => c === path || (path.endsWith('/') && c.startsWith(path))));
 
-test('every `npm run <script>` in labs/ is a script in package.json', () => {
+test('every `npm run <script>` in labs/ is a script in package.json', templateOnly, () => {
   const found = occurrences(/\bnpm run (?:--silent\s+)?([a-z][\w.-]*(?::[\w.-]+)*)/g); // `npm run spec:*` (a permission pattern) -> spec
   assert.ok(found.length > 20, 'expected the lab sheets to mention many npm scripts');
   assert.deepEqual(found.filter(({ m }) => !scripts[m[1]]).map(({ m, where }) => `${where}: npm run ${m[1]}`), []);
@@ -59,7 +59,7 @@ test('every `npm run spec -- <target>` names a spec that exists at that lab\'s s
   assert.deepEqual(bad, []);
 });
 
-test('negative control: L02\'s `npm run spec -- L02` resolves at stage 2', () => {
+test('negative control: L02\'s `npm run spec -- L02` resolves at stage 2', templateOnly, () => {
   const l02 = occurrences(/\bnpm run spec -- (L02)\b/g).filter(({ file }) => stageOf(file) === 2);
   assert.ok(l02.length > 0, 'L02 sheet should run npm run spec -- L02');
   assert.equal(specNeeds('L02'), 'tests/lab/L02/');

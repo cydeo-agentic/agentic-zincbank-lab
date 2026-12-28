@@ -7,11 +7,12 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { P, caseProblems, caseRules, casesOf, prdRules, readAgentJson } from './lib/pipeline.mjs';
+import { SELF_PACED } from './lib/self-paced.mjs';
 
 const rules = prdRules();
 const { data, error } = readAgentJson(P.cases);
 if (error) {
-  console.log(`${error}. Run the test-case-creator step first (labs/L05-requirements-to-zinctm.md).`);
+  console.log(`${error}. Run the test-case-creator step first (${SELF_PACED ? 'lesson T3-08' : 'labs/L05-requirements-to-zinctm.md'}).`);
   process.exit(1);
 }
 const cases = casesOf(data);

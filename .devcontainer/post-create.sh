@@ -24,6 +24,12 @@ grep -q PLAYWRIGHT_MCP_EXECUTABLE_PATH ~/.bashrc 2>/dev/null || echo "export PLA
 chmod +x hooks/guard.sh 2>/dev/null || true
 
 echo
+if [ -f .cydeo/stage.json ]; then
+  # A self-paced student repo: the lessons say what to type and when.
+  echo "Setup finished. Your lab is ready, and there is nothing to type yet."
+  echo "Go back to your lesson and carry on from there."
+  exit 0
+fi
 echo "Setup finished! No local server needed — ZincBank is live at https://zincbank.cydeo.io."
 echo "Next steps (one terminal, run one command at a time):"
 echo "  1. cydeo login         (approve in browser, wait for 'Logged in.')"

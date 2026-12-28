@@ -17,7 +17,7 @@ export default defineConfig({
   retries: 0,
   timeout: 90_000,
   expect: { timeout: 20_000 },
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }], ['./scripts/lib/smoke-log-reporter.mjs']],
   outputDir: 'artifacts/test-results',
   use: {
     baseURL: process.env.BASE_URL ?? 'https://zincbank.cydeo.io',

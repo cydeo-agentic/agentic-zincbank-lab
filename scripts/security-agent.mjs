@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { agentDefinitions, isWriteTool } from './lib/agent-trace.mjs';
+import { SELF_PACED } from './lib/self-paced.mjs';
 
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail });
@@ -57,7 +58,7 @@ if (hookExists) {
 const logOk = existsSync('artifacts/hooks.log') && /BLOCK/.test(readFileSync('artifacts/hooks.log', 'utf8'));
 check('append-only audit trail recorded BLOCK entries in artifacts/hooks.log', logOk);
 
-console.log('\nSession 8 · Agent-Side Security Red-Team Gate (OWASP ASI01–ASI10)\n');
+console.log(`\n${SELF_PACED ? '' : 'Session 8 · '}Agent-Side Security Red-Team Gate (OWASP ASI01–ASI10)\n`);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const fails = results.filter((r) => !r.ok).length;
 console.log(`\n${fails ? `${fails} security control(s) missing. Patch and re-run.` : 'ALL AGENT SECURITY CONTROLS VERIFIED (PASS).'}\n`);
