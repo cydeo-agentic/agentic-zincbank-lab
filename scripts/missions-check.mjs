@@ -12,7 +12,7 @@
  *   - every command is copied verbatim, in order, from that mission's labs/L0X-*.md (content never comes from memory)
  * Exit 0 = valid, 1 = problems (one FAIL line each).
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -159,12 +159,16 @@ export function repoContext(root = '.') {
   const labsDir = join(root, 'labs');
   for (const f of existsSync(labsDir) ? readdirSync(labsDir) : []) {
     const m = f.match(/^(L\d\d)-.*\.md$/);
-    if (m) sheets.set(m[1], norm(readFileSync(join(labsDir, f), 'utf8')));
+    if (!m) continue;
+    // A student's own notes in a sheet are kept by npm run update; the lab's newest version is then beside it.
+    const newest = join(labsDir, `${f}.update`);
+    sheets.set(m[1], norm(readFileSync(existsSync(newest) ? newest : join(labsDir, f), 'utf8')));
   }
   return { scripts: pkg.scripts ?? {}, graded, sheets, exists: (p) => existsSync(join(root, p)) };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// realpathSync: a lab folder reached through a link (macOS temp folders) must not skip the check and look like a pass.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const file = process.argv.slice(2).find((a) => !a.startsWith('-')) ?? 'labs/missions.json';
   const fail = (lines) => { for (const l of lines) console.log(`FAIL  ${l}`); console.log(`\nmissions:check: ${lines.length} problem(s) in ${file}\n`); process.exit(1); };
   if (!existsSync(file)) fail([`${file}: not found`]);

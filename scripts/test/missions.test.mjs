@@ -2,10 +2,10 @@
 // guards it, and CI runs it through this file: schema, unique ids, the Terminal 1 allowlist, safe fileExists paths,
 // receipt labs check-lab grades, npm scripts the texts name, and every command copied verbatim and in order from its lab sheet.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { REPO, cleanEnv, runNode, tempDir, templateOnly } from './helpers/lab.mjs';
+import { REPO, cleanEnv, labCopy, runNode, tempDir, templateOnly } from './helpers/lab.mjs';
 
 const CHECK = join(REPO, 'scripts', 'missions-check.mjs');
 const FILE = join(REPO, 'labs', 'missions.json');
@@ -122,6 +122,19 @@ test('red: a text that names an npm script the lab does not have fails', templat
     assert.equal(r.code, 1, `${field}: ${r.out}`);
     assert.match(r.stdout, new RegExp(`M01\\.S1: ${field} names npm run no-such-script, which is not in package\\.json`));
   }
+});
+
+test('a student who wrote notes into an older sheet keeps it: the check reads the new sheet npm run update saved beside it', templateOnly, async () => {
+  const dir = labCopy('missions-kept');
+  const sheet = join(dir, 'labs', readdirSync(join(dir, 'labs')).find((f) => /^L02-.*\.md$/.test(f)));
+  const newest = readFileSync(sheet, 'utf8');
+  writeFileSync(sheet, `${newest.replaceAll('npm run gate:prove', 'npm run gate')}\nMy own note.\n`);
+  const checkIn = () => runNode(join(dir, 'scripts', 'missions-check.mjs'), [], { cwd: dir, env: cleanEnv() });
+  const alone = await checkIn();
+  assert.match(alone.stdout, /M02\.S5: command not found in labs\/L02/, 'control: the old sheet alone does not have the command');
+  writeFileSync(`${sheet}.update`, newest);
+  const r = await checkIn();
+  assert.equal(r.code, 0, r.out);
 });
 
 test('negative control: an unchanged copy passes', templateOnly, async () => {
