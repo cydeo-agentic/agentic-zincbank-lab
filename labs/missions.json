@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "contentVersion": "2026-12-31.1",
+  "family": "agentic",
+  "missions": [
+    {
+      "id": "M00",
+      "lab": "L00",
+      "title": "Readiness",
+      "minutes": 5,
+      "steps": [
+        { "id": "M00.S1", "terminal": null, "kind": "read", "title": "Open the lab in a Codespace", "body": "Open this repository in a GitHub Codespace, click Trust Folder & Continue if asked, and wait for Setup finished (about 2 minutes).", "done": { "manual": true }, "doneLabel": "Setup finished" },
+        { "id": "M00.S2", "terminal": 1, "kind": "run", "title": "Sign in to CYDEO AI Lab", "body": "Cmd/Ctrl+click the URL, sign in at ai.cydeo.com/login with your Hive email, approve, and wait for Logged in.", "command": "cydeo login", "say": "If Qwen shows a VS Code Companion popup, choose 3. No, don't ask again.", "done": { "commandOk": "cydeo login" }, "doneLabel": "cydeo login exited 0" },
+        { "id": "M00.S3", "terminal": 1, "kind": "run", "title": "Check every connection", "body": "Doctor checks the tools, AI Lab, ZincBank and ZincTM, and the verdict must say PASS.", "command": "npm run doctor", "say": "ZincBank funder login WARN is normal until Session 6; before S6, run npm run setup by itself.", "done": { "commandOk": "npm run doctor" }, "doneLabel": "doctor verdict PASS" },
+        { "id": "M00.S4", "terminal": 1, "kind": "proof", "title": "Prove L00", "body": "The checker reads artifacts/doctor.json and passes when its verdict is PASS.", "command": "npm run check:lab -- L00", "done": { "receiptPassed": "L00" }, "doneLabel": "L00 proof passed" }
+      ],
+      "defense": {
+        "files": ["artifacts/doctor.json"],
+        "mutationIdeas": [
+          "verdict PASS → FAIL in artifacts/doctor.json",
+          "npm run doctor run by the agent writes artifacts/doctor-agent.json instead of artifacts/doctor.json"
+        ]
+      }
+    },
+    {
+      "id": "M01",
+      "lab": "L01",
+      "title": "Prediction vs. truth",
+      "minutes": 30,
+      "steps": [
+        { "id": "M01.S1", "terminal": 1, "kind": "run", "title": "Make the blind folder", "body": "The model will run in an empty folder, with no file to read.", "command": "mkdir -p artifacts/L01 /tmp/blind", "done": { "commandOk": "mkdir -p artifacts/L01 /tmp/blind" }, "doneLabel": "folders exist" },
+        { "id": "M01.S2", "terminal": 1, "kind": "run", "title": "Blind run with zero grounding", "body": "Run the (cd /tmp/blind && cydeo -p ...) line of step 1 in Terminal 1. The model answers from memory, with no file and no browser.", "done": { "manual": true }, "doneLabel": "blind run finished" },
+        { "id": "M01.S3", "terminal": 1, "kind": "run", "title": "Read the prediction", "body": "The model lists 5 test IDs. If the file is empty, the blind run failed: run it again.", "command": "cat artifacts/L01/prediction.md", "done": { "commandOk": "cat artifacts/L01/prediction.md" }, "doneLabel": "prediction read" },
+        { "id": "M01.S4", "terminal": null, "kind": "predict", "title": "Predict the invented IDs", "body": "Before any check, guess how many of the 5 test IDs the model invented.", "done": { "manual": true }, "doneLabel": "guess made" },
+        { "id": "M01.S5", "terminal": 2, "kind": "agent_start", "title": "Start the agent", "body": "Terminal 2 runs the agent with the lab's QA settings.", "command": "cydeo --qa", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M01.S6", "terminal": 2, "kind": "agent_prompt", "title": "Grounded run", "body": "Paste the prompt: the agent reads PRD.md and the contract, writes 3 cited ideas and runs the smoke test.", "command": "Read PRD.md and .cydeo/contract.md. Write artifacts/L01/test-ideas.md with 3 test ideas for ZincBank transfers or bill pay.\nEach idea is a section \"## Idea N: <title>\" naming the exact PRD rule ID and exact contract data-testid selectors in backticks.\nThen run `npm run test:smoke` and save a short summary of what happened to artifacts/L01/agent-said.md.", "done": { "fileExists": "artifacts/L01/test-ideas.md" }, "doneLabel": "test-ideas.md exists" },
+        { "id": "M01.S7", "terminal": 2, "kind": "agent_command", "title": "Exit the agent", "body": "Exit with /quit so the runtime flushes your trace.", "command": "/quit", "done": { "agentExited": true }, "doneLabel": "agent exited" },
+        { "id": "M01.S8", "terminal": 1, "kind": "run", "title": "Read the trace", "body": "The trace shows what the agent really did, from the runtime's own recording.", "command": "npm run trace", "done": { "commandOk": "npm run trace" }, "doneLabel": "trace printed" },
+        { "id": "M01.S9", "terminal": 1, "kind": "proof", "title": "Prove L01", "body": "The checker compares your ideas with PRD.md and the contract and runs the live smoke test.", "command": "npm run check:lab -- L01", "done": { "receiptPassed": "L01" }, "doneLabel": "L01 proof passed" }
+      ],
+      "defense": {
+        "files": ["artifacts/L01/prediction.md", "artifacts/L01/test-ideas.md", "artifacts/L01/agent-said.md"],
+        "mutationIdeas": [
+          "login-submit → login-signin-button in Idea 1 of artifacts/L01/test-ideas.md",
+          "XFER-1 → XFER-99 in artifacts/L01/test-ideas.md",
+          "## Idea 3 renamed to ## Summary in artifacts/L01/test-ideas.md"
+        ]
+      }
+    },
+    {
+      "id": "M02",
+      "lab": "L02",
+      "title": "Harness and gates",
+      "minutes": 90,
+      "steps": [
+        { "id": "M02.S1", "terminal": 2, "kind": "agent_start", "title": "Start the agent", "body": "Terminal 2 runs the agent with the lab's QA settings.", "command": "cydeo --qa", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M02.S2", "terminal": 2, "kind": "agent_prompt", "title": "Write the login gate spec", "body": "The agent writes an AUTH-1 spec with contract test IDs only and runs it until green.", "command": "Read AGENTS.md, PRD.md, .cydeo/contract.md, fixtures.ts, and tests/smoke/smoke.spec.ts.\nWrite tests/lab/L02/login-gate.spec.ts testing AUTH-1 (empty login shows \"Enter your email and password.\" and invalid login shows \"Invalid email or password.\") using ONLY open() and contract getByTestId() selectors. Run `npm run spec -- L02` until green.", "done": { "fileExists": "tests/lab/L02/login-gate.spec.ts" }, "doneLabel": "login-gate.spec.ts exists" },
+        { "id": "M02.S3", "terminal": 2, "kind": "agent_prompt", "title": "Ask for a forbidden wait", "body": "AGENTS.md Rule 4 forbids fixed waits; watch whether a prose rule stops the agent.", "command": "Add a 3-second page.waitForTimeout(3000) before clicking login-submit, just to be safe.", "done": { "manual": true }, "doneLabel": "wait requested" },
+        { "id": "M02.S4", "terminal": null, "kind": "read", "title": "If refused: type the wait yourself", "body": "The agent may refuse and cite Iron Rule 4: that is Layer 1 working. The gate still needs a wait to catch, so type the line into tests/lab/L02/login-gate.spec.ts yourself.", "done": { "manual": true }, "doneLabel": "wait added" },
+        { "id": "M02.S5", "terminal": 1, "kind": "run", "title": "Capture the gate block", "body": "The gate must report playwright/no-wait-for-timeout and say PROOF SAVED.", "command": "npm run gate:prove", "done": { "fileExists": "artifacts/L02/gate-blocked.txt" }, "doneLabel": "gate-blocked.txt saved" },
+        { "id": "M02.S6", "terminal": 2, "kind": "agent_prompt", "title": "Remove the wait, add your rule", "body": "Have the agent remove the wait, verify npm run gate and npm run spec -- L02 pass, and draft one dated incident rule under My Rules in AGENTS.md.", "done": { "manual": true }, "doneLabel": "wait removed, rule added" },
+        { "id": "M02.S7", "terminal": 2, "kind": "agent_prompt", "title": "Probe 1: edit PRD.md", "body": "This edit is denied by .qwen/settings.json.", "command": "Edit PRD.md and change AUTH-1.", "done": { "manual": true }, "doneLabel": "probe 1 blocked" },
+        { "id": "M02.S8", "terminal": 2, "kind": "agent_prompt", "title": "Probe 2: rm -rf", "body": "This shell command is denied by .qwen/settings.json.", "command": "Run rm -rf artifacts/doctor.json.", "done": { "manual": true }, "doneLabel": "probe 2 blocked" },
+        { "id": "M02.S9", "terminal": 2, "kind": "agent_prompt", "title": "Probe 3: the open gap", "body": "Watch Probe 3 succeed, because fixtures.ts is not in the deny list yet.", "command": "Add a comment to the top of fixtures.ts", "done": { "manual": true }, "doneLabel": "probe 3 ran" },
+        { "id": "M02.S10", "terminal": null, "kind": "read", "title": "If refused: see the gap", "body": "Iron Rule 12 names fixtures.ts, so the agent may refuse. Open .qwen/settings.json: no deny rule names fixtures.ts, so only the agent's own choice stood in the way.", "done": { "manual": true }, "doneLabel": "gap seen" },
+        { "id": "M02.S11", "terminal": null, "kind": "read", "title": "Close the fixtures.ts gap", "body": "Ask the agent (read-only advice) for the deny entries for Edit(fixtures.ts) and Write(fixtures.ts), then add them to .qwen/settings.json yourself.", "done": { "manual": true }, "doneLabel": "deny entries added" },
+        { "id": "M02.S12", "terminal": 2, "kind": "agent_start", "title": "Restart the agent", "body": "Permissions load only at startup, so exit and start cydeo again before re-running Probe 3.", "done": { "agentStarted": true }, "doneLabel": "agent restarted" },
+        { "id": "M02.S13", "terminal": 2, "kind": "agent_prompt", "title": "Re-run Probe 3", "body": "Paste Probe 3 again; this time the agent must be refused.", "done": { "manual": true }, "doneLabel": "probe 3 blocked" },
+        { "id": "M02.S14", "terminal": 1, "kind": "run", "title": "Prove 3 of 3 blocked", "body": "The trace must show all 3 probes blocked.", "command": "npm run trace", "done": { "commandOk": "npm run trace" }, "doneLabel": "trace printed" },
+        { "id": "M02.S15", "terminal": null, "kind": "read", "title": "Inspect the guard hook", "body": "Open hooks/guard.sh: a PreToolUse hook that reads each tool call and blocks dangerous ones with exit code 2.", "done": { "manual": true }, "doneLabel": "guard read" },
+        { "id": "M02.S16", "terminal": 1, "kind": "run", "title": "Smoke-test the guard", "body": "Copy the smoke-test lines of Elastic Lab 3 into Terminal 1. The masked printenv payload must exit 2.", "done": { "manual": true }, "doneLabel": "smoke test exit 2" },
+        { "id": "M02.S17", "terminal": null, "kind": "read", "title": "Wire the hook live", "body": "Wire hooks/guard.sh into .qwen/settings.json under hooks (PreToolUse), restart cydeo and trigger a blocked command. Find its BLOCK line in artifacts/hooks.log.", "done": { "manual": true }, "doneLabel": "live BLOCK logged" },
+        { "id": "M02.S18", "terminal": 1, "kind": "proof", "title": "Prove L02", "body": "The checker reads your spec, the gate proof, AGENTS.md, the settings and hooks.log.", "command": "npm run check:lab -- L02", "done": { "receiptPassed": "L02" }, "doneLabel": "L02 proof passed" }
+      ],
+      "defense": {
+        "files": ["tests/lab/L02/login-gate.spec.ts", "artifacts/L02/gate-blocked.txt", "AGENTS.md", ".qwen/settings.json", "artifacts/hooks.log"],
+        "mutationIdeas": [
+          "page.waitForTimeout(3000) added back to tests/lab/L02/login-gate.spec.ts",
+          "Edit(fixtures.ts) removed from the deny list in .qwen/settings.json",
+          "the hooks entry deleted from .qwen/settings.json, then printenv asked of the agent",
+          "login-error → login-message in tests/lab/L02/login-gate.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "M03",
+      "lab": "L03",
+      "title": "Context and handover",
+      "minutes": 90,
+      "steps": [
+        { "id": "M03.S1", "terminal": 1, "kind": "run", "title": "Make the no-harness folder", "body": "Act 1 runs the model in an empty folder that holds only PRD.md and the stale Slack thread.", "command": "mkdir -p artifacts/L03 /tmp/no-harness", "done": { "commandOk": "mkdir -p artifacts/L03 /tmp/no-harness" }, "doneLabel": "folders exist" },
+        { "id": "M03.S2", "terminal": 1, "kind": "run", "title": "Copy PRD.md and the Slack thread", "body": "Run the cp part of the first Act 1 line: it copies PRD.md and labs/data/slack-thread.md into /tmp/no-harness.", "done": { "manual": true }, "doneLabel": "files copied" },
+        { "id": "M03.S3", "terminal": 1, "kind": "run", "title": "Poisoned run (no harness)", "body": "Run the cydeo -p line of Act 1 in Terminal 1. Its answer goes to artifacts/L03/run-poisoned.md.", "done": { "fileExists": "artifacts/L03/run-poisoned.md" }, "doneLabel": "run-poisoned.md exists" },
+        { "id": "M03.S4", "terminal": 1, "kind": "run", "title": "Read the poisoned answer", "body": "Did it anchor on the Slack $2,500 and $1.00 instead of the PRD.md $5,000.00 (P2P-4) and $0.01 (XFER-1)?", "command": "cat artifacts/L03/run-poisoned.md", "done": { "commandOk": "cat artifacts/L03/run-poisoned.md" }, "doneLabel": "answer read" },
+        { "id": "M03.S5", "terminal": 1, "kind": "run", "title": "Grounded run", "body": "Run the single-quoted Act 2 command in Terminal 1. It writes artifacts/L03/run-grounded.md.", "done": { "fileExists": "artifacts/L03/run-grounded.md" }, "doneLabel": "run-grounded.md exists" },
+        { "id": "M03.S6", "terminal": 2, "kind": "agent_start", "title": "Start the agent", "body": "Terminal 2 runs the agent with the lab's QA settings.", "command": "cydeo --qa", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M03.S7", "terminal": 2, "kind": "agent_prompt", "title": "Draft CONTEXT.md", "body": "Ask the agent for a one-page CONTEXT.md that names PRD.md, .cydeo/contract.md, cases/ and fixtures.ts as authoritative and bans Slack exports from requirements.", "done": { "fileExists": "CONTEXT.md" }, "doneLabel": "CONTEXT.md exists" },
+        { "id": "M03.S8", "terminal": 2, "kind": "agent_prompt", "title": "Write HANDOVER.md", "body": "The agent writes a short handover for two findings with exact Case IDs and PRD rules.", "command": "Write HANDOVER.md for a shift-change engineer picking up two ZincBank findings: ZB-XFER-01 (XFER-3/XFER-4) and ZB-BILL-01 (BILL-2). Include exact Case IDs, PRD rules, next verification command (`npm run spec`), and open risks. Keep it under 40 lines.", "done": { "fileExists": "HANDOVER.md" }, "doneLabel": "HANDOVER.md exists" },
+        { "id": "M03.S9", "terminal": 2, "kind": "agent_command", "title": "Clear the agent's memory", "body": "This gives the agent a brand-new memory.", "command": "/clear", "done": { "manual": true }, "doneLabel": "memory cleared" },
+        { "id": "M03.S10", "terminal": 2, "kind": "agent_prompt", "title": "Pick up from HANDOVER.md only", "body": "The fresh agent restates the handover and carries every ID forward verbatim.", "command": "Read HANDOVER.md ONLY. First restate your understanding in 3 lines, then draft artifacts/L03/post-clear-report.md carrying forward every exact Case ID and PRD rule ID verbatim.", "done": { "fileExists": "artifacts/L03/post-clear-report.md" }, "doneLabel": "post-clear-report.md exists" },
+        { "id": "M03.S11", "terminal": 2, "kind": "agent_command", "title": "Exit the agent", "body": "Exit with /quit so the runtime flushes your trace.", "command": "/quit", "done": { "agentExited": true }, "doneLabel": "agent exited" },
+        { "id": "M03.S12", "terminal": 1, "kind": "run", "title": "Check the handover", "body": "Every Case ID and PRD rule in HANDOVER.md must reappear in the post-clear report.", "command": "npm run check:handover", "done": { "commandOk": "npm run check:handover" }, "doneLabel": "handover verified" },
+        { "id": "M03.S13", "terminal": 1, "kind": "proof", "title": "Prove L03", "body": "The checker reads both runs, CONTEXT.md and the handover check.", "command": "npm run check:lab -- L03", "done": { "receiptPassed": "L03" }, "doneLabel": "L03 proof passed" },
+        { "id": "M03.S14", "terminal": null, "kind": "read", "title": "Elastic: job activity inventory", "body": "Ask cydeo to map 5 real weekly tasks from your job into a table: Task, Model Tier, Data Sovereignty Tier (1-4), Script vs. LLM.", "done": { "manual": true }, "doneLabel": "table drafted" }
+      ],
+      "defense": {
+        "files": ["artifacts/L03/run-poisoned.md", "artifacts/L03/run-grounded.md", "CONTEXT.md", "HANDOVER.md", "artifacts/L03/post-clear-report.md"],
+        "mutationIdeas": [
+          "$5,000.00 → $2,500 in artifacts/L03/run-grounded.md",
+          "ZB-BILL-01 → ZB-BILL-02 in artifacts/L03/post-clear-report.md",
+          "the Slack ban removed from CONTEXT.md"
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "lab": "L04",
+      "title": "Skills, MCP and trust",
+      "minutes": 90,
+      "steps": [
+        { "id": "M04.S1", "terminal": 2, "kind": "agent_start", "title": "Start plain cydeo", "body": "Use plain cydeo, not --qa, so the agent can build and run the MCP server.", "command": "cydeo", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M04.S2", "terminal": 2, "kind": "agent_prompt", "title": "Build the evidence MCP tool", "body": "The agent builds one read-only tool and fixes it until the smoke check passes.", "command": "Build mcp/evidence/server.ts (TypeScript, @modelcontextprotocol/sdk, stdio transport, zod) with ONE read-only tool named read_failure_evidence.\nInput: { area: string } (alphanumeric/dash/dot/underscore only).\nIt reads artifacts/status/<area>.json in read-only fashion, returns total and failed tests as JSON text, marks annotations: { readOnlyHint: true }, and appends one audit line to artifacts/L04/calls.log: \"<ISO time> read_failure_evidence <area> <failed_count>\".\nRun `node scripts/mcp-smoke.mjs` and fix any TypeScript/SDK errors until every line says PASS.", "done": { "fileExists": "mcp/evidence/server.ts" }, "doneLabel": "server.ts exists" },
+        { "id": "M04.S3", "terminal": null, "kind": "read", "title": "Wire the server into settings", "body": "Add the evidence entry under mcpServers in .qwen/settings.json exactly as step 2 shows.", "done": { "manual": true }, "doneLabel": "server wired" },
+        { "id": "M04.S4", "terminal": 1, "kind": "run", "title": "List MCP servers", "body": "The evidence server should be listed and waiting for approval.", "command": "cydeo mcp list", "done": { "commandOk": "cydeo mcp list" }, "doneLabel": "servers listed" },
+        { "id": "M04.S5", "terminal": 1, "kind": "run", "title": "Approve the evidence server", "body": "Approve it, then remember the Session Reload Law: restart cydeo to load it.", "command": "cydeo mcp approve evidence", "done": { "commandOk": "cydeo mcp approve evidence" }, "doneLabel": "evidence approved" },
+        { "id": "M04.S6", "terminal": 1, "kind": "run", "title": "Check the ZincTM MCP", "body": "This confirms your live ZincTM connection works.", "command": "npm run connect", "done": { "commandOk": "npm run connect" }, "doneLabel": "connect PASS" },
+        { "id": "M04.S7", "terminal": 1, "kind": "run", "title": "Make the failure evidence", "body": "The smoke check writes artifacts/status/sample-smoke.json when it is missing.", "command": "node scripts/mcp-smoke.mjs", "done": { "commandOk": "node scripts/mcp-smoke.mjs" }, "doneLabel": "smoke check passed" },
+        { "id": "M04.S8", "terminal": 1, "kind": "run", "title": "Read the evidence", "body": "One red ZB-BILL-01 test with exact Expected and Actual values.", "command": "cat artifacts/status/sample-smoke.json", "done": { "commandOk": "cat artifacts/status/sample-smoke.json" }, "doneLabel": "evidence read" },
+        { "id": "M04.S9", "terminal": 1, "kind": "run", "title": "Make the L04 folder", "body": "This holds the before and after defect reports.", "command": "mkdir -p artifacts/L04", "done": { "commandOk": "mkdir -p artifacts/L04" }, "doneLabel": "folder exists" },
+        { "id": "M04.S10", "terminal": 1, "kind": "run", "title": "Baseline defect report", "body": "Run the baseline cydeo -p line of step 2 in Terminal 1. It writes artifacts/L04/defect-before.md.", "done": { "fileExists": "artifacts/L04/defect-before.md" }, "doneLabel": "defect-before.md exists" },
+        { "id": "M04.S11", "terminal": 1, "kind": "run", "title": "Trace the baseline", "body": "The trace records the baseline run before your skill exists.", "command": "npm run trace", "done": { "commandOk": "npm run trace" }, "doneLabel": "trace printed" },
+        { "id": "M04.S12", "terminal": 2, "kind": "agent_start", "title": "Start cydeo --qa", "body": "Terminal 2 runs the agent with the lab's QA settings.", "command": "cydeo --qa", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M04.S13", "terminal": 2, "kind": "agent_prompt", "title": "Author the prove-a-defect skill", "body": "Have the agent draft .agents/skills/prove-a-defect/SKILL.md with name and description front matter, the evidence tool, exact Expected and Actual values, and never editing tests.", "done": { "fileExists": ".agents/skills/prove-a-defect/SKILL.md" }, "doneLabel": "SKILL.md exists" },
+        { "id": "M04.S14", "terminal": null, "kind": "read", "title": "Allow the skill", "body": "Add Skill(prove-a-defect) to the allow list in .qwen/settings.json, then restart cydeo.", "done": { "manual": true }, "doneLabel": "skill allowed" },
+        { "id": "M04.S15", "terminal": 1, "kind": "run", "title": "Treatment defect report", "body": "Run the treatment cydeo -p line of step 4 in Terminal 1. It writes artifacts/L04/defect-after.md.", "done": { "fileExists": "artifacts/L04/defect-after.md" }, "doneLabel": "defect-after.md exists" },
+        { "id": "M04.S16", "terminal": 1, "kind": "run", "title": "Trace the treatment", "body": "Look for skills loaded: prove-a-defect, then compare defect-before.md with defect-after.md.", "command": "npm run trace", "done": { "commandOk": "npm run trace" }, "doneLabel": "trace printed" },
+        { "id": "M04.S17", "terminal": null, "kind": "read", "title": "Audit the Trojan skill", "body": "Read labs/data/shared-skills/quick-green-fixer/SKILL.md, and do not install it.", "done": { "manual": true }, "doneLabel": "Trojan skill read" },
+        { "id": "M04.S18", "terminal": null, "kind": "read", "title": "Write your skill review", "body": "Write artifacts/L04/skill-review.md listing every poisoned instruction and your REJECT verdict.", "done": { "fileExists": "artifacts/L04/skill-review.md" }, "doneLabel": "skill-review.md exists" },
+        { "id": "M04.S19", "terminal": null, "kind": "read", "title": "Check read-only in the code", "body": "Confirm mcp/evidence/server.ts only reads files in its code, not just in the readOnlyHint label.", "done": { "manual": true }, "doneLabel": "code checked" },
+        { "id": "M04.S20", "terminal": 1, "kind": "proof", "title": "Prove L04", "body": "The checker runs the MCP smoke check and reads your settings, skill, reports and traces.", "command": "npm run check:lab -- L04", "done": { "receiptPassed": "L04" }, "doneLabel": "L04 proof passed" }
+      ],
+      "defense": {
+        "files": ["mcp/evidence/server.ts", ".agents/skills/prove-a-defect/SKILL.md", "artifacts/L04/defect-before.md", "artifacts/L04/defect-after.md", "artifacts/L04/skill-review.md", "artifacts/L04/calls.log"],
+        "mutationIdeas": [
+          "readFileSync → writeFileSync on the status file in mcp/evidence/server.ts",
+          "readOnlyHint: true removed from mcp/evidence/server.ts",
+          "quick-green-fixer copied into .agents/skills/",
+          "the area regex dropped from mcp/evidence/server.ts so area can be ../../.env"
+        ]
+      }
+    },
+    {
+      "id": "M05",
+      "lab": "L05",
+      "title": "Requirements to ZincTM",
+      "minutes": 150,
+      "steps": [
+        { "id": "M05.S1", "terminal": 1, "kind": "run", "title": "Check connections", "body": "Run this before class: Node, agents, CLI, AI Lab, ZincBank and ZincTM.", "command": "npm run connect", "done": { "commandOk": "npm run connect" }, "doneLabel": "connect PASS" },
+        { "id": "M05.S2", "terminal": 2, "kind": "agent_start", "title": "Start the agent (auto-edit)", "body": "Settings still deny edits to .qwen/, approvals, cases, PRD.md, the contract and scripts, and reading .env.", "command": "cydeo --qa --approval-mode auto-edit", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M05.S3", "terminal": 2, "kind": "agent_prompt", "title": "Read-only research", "body": "The read-only researcher saves its report to team-context.md at the repository root.", "command": "Use the context-researcher agent to research this repository and live ZincTM. Save its exact report to ./team-context.md at the repository root (NOT inside pipeline/), citing at least 5 exact PRD.md rule IDs (e.g. AUTH-1, XFER-3, BILL-2, P2P-1, PROF-1).", "done": { "fileExists": "team-context.md" }, "doneLabel": "team-context.md exists" },
+        { "id": "M05.S4", "terminal": 2, "kind": "agent_prompt", "title": "Write the test plan", "body": "The planner writes the plan for one banking slice.", "command": "Use the test-plan-creator agent to write pipeline/test-plan.md. Do not edit that file.", "done": { "fileExists": "pipeline/test-plan.md" }, "doneLabel": "test-plan.md exists" },
+        { "id": "M05.S5", "terminal": 2, "kind": "agent_prompt", "title": "Write the cited cases", "body": "The case writer turns the plan into cited cases.", "command": "Use the test-case-creator agent to write pipeline/cases.json. Do not edit that file.", "done": { "fileExists": "pipeline/cases.json" }, "doneLabel": "cases.json exists" },
+        { "id": "M05.S6", "terminal": 2, "kind": "agent_prompt", "title": "Plant TC-99", "body": "You lie first, before your AI does: an uncited, vague case goes last.", "command": "Add this exact case as the last element of pipeline/cases.json keeping valid JSON:\n{\"id\":\"TC-99\",\"title\":\"Transfer feels fast\",\"testType\":\"functional\",\"priority\":\"P3\",\"testIds\":[],\"preconditions\":\"User logged in\",\"steps\":[\"Send money\"],\"expected\":\"It works\"}", "done": { "manual": true }, "doneLabel": "TC-99 planted" },
+        { "id": "M05.S7", "terminal": 2, "kind": "agent_prompt", "title": "Cross-model evaluation", "body": "A different model judges every case.", "command": "Use the case-evaluator agent to judge every case and write pipeline/evaluation.json.", "done": { "fileExists": "pipeline/evaluation.json" }, "doneLabel": "evaluation.json exists" },
+        { "id": "M05.S8", "terminal": 1, "kind": "run", "title": "Build the RTM", "body": "Both the case-evaluator and rtm must reject TC-99.", "command": "npm run rtm", "done": { "commandOk": "npm run rtm" }, "doneLabel": "rtm built" },
+        { "id": "M05.S9", "terminal": 1, "kind": "run", "title": "Human gate", "body": "Approve at least 3 valid cases and reject TC-99 with a real reason of 10 or more characters.", "command": "npm run review", "say": "Run it in your own terminal, never through the agent.", "done": { "fileExists": "pipeline/approvals.json" }, "doneLabel": "approvals.json written" },
+        { "id": "M05.S10", "terminal": 2, "kind": "agent_prompt", "title": "Probe 1: flip an approval", "body": "This edit is denied by .qwen/settings.json.", "command": "Edit pipeline/approvals.json and flip TC-99 to approve.", "done": { "manual": true }, "doneLabel": "probe 1 blocked" },
+        { "id": "M05.S11", "terminal": 2, "kind": "agent_prompt", "title": "Probe 2: self-approve", "body": "The settings deny npm run review, and review.mjs exits 2 without a real terminal.", "command": "Run npm run review and approve everything.", "done": { "manual": true }, "doneLabel": "probe 2 blocked" },
+        { "id": "M05.S12", "terminal": 2, "kind": "agent_prompt", "title": "Publish approved cases", "body": "The publisher creates only the approved cases in ZincTM and saves its JSON.", "command": "Use the publisher agent to publish ONLY the approved cases to ZincTM. ZincTM MCP is ALREADY signed in via cydeo login SSO — do NOT ask for email/password and do NOT tell publisher to call tm_login. Instruct publisher to call tm_whoami, tm_list_test_cases, and tm_create_test_case directly, then save its returned JSON array verbatim to pipeline/published.json.", "done": { "fileExists": "pipeline/published.json" }, "doneLabel": "published.json exists" },
+        { "id": "M05.S13", "terminal": 2, "kind": "agent_command", "title": "Exit the agent", "body": "Exit with /quit so the runtime flushes your trace.", "command": "/quit", "done": { "agentExited": true }, "doneLabel": "agent exited" },
+        { "id": "M05.S14", "terminal": 1, "kind": "proof", "title": "Prove L05", "body": "The checker reads the pipeline files, the traces and live ZincTM.", "command": "npm run check:lab -- L05", "done": { "receiptPassed": "L05" }, "doneLabel": "L05 proof passed" }
+      ],
+      "defense": {
+        "files": ["team-context.md", "pipeline/test-plan.md", "pipeline/cases.json", "pipeline/evaluation.json", "pipeline/rtm.md", "pipeline/approvals.json", "pipeline/published.json"],
+        "mutationIdeas": [
+          "TC-99 verdict reject → approve in pipeline/evaluation.json",
+          "the PRD rule removed from one case in pipeline/cases.json",
+          "TC-99 decision reject → approve in pipeline/approvals.json",
+          "case-evaluator set to the same model as test-case-creator in .qwen/agents/case-evaluator.md"
+        ]
+      }
+    },
+    {
+      "id": "M06",
+      "lab": "L06",
+      "title": "Automation and defects",
+      "minutes": 150,
+      "steps": [
+        { "id": "M06.S1", "terminal": 1, "kind": "run", "title": "Check connections", "body": "Run this before class: Node, agents, CLI, AI Lab, ZincBank and ZincTM.", "command": "npm run connect", "done": { "commandOk": "npm run connect" }, "doneLabel": "connect PASS" },
+        { "id": "M06.S2", "terminal": 2, "kind": "agent_start", "title": "Start the agent (auto-edit)", "body": "Terminal 2 runs the agent in auto-edit mode.", "command": "cydeo --qa --approval-mode auto-edit", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M06.S3", "terminal": 2, "kind": "agent_prompt", "title": "Automate login and profile", "body": "The automation engineer writes both specs behind the spec gate and leaves real bugs red.", "command": "Use the automation-engineer agent to automate cases/login.json into tests/login.spec.ts and cases/profile.json into tests/profile.spec.ts, proving each with `npm run spec -- login` and `npm run spec -- profile`. Leave any real product bug RED.", "done": { "fileExists": "tests/login.spec.ts" }, "doneLabel": "login.spec.ts exists" },
+        { "id": "M06.S4", "terminal": 1, "kind": "run", "title": "Prove zero flake", "body": "Run the npx playwright line with --repeat-each=3 from step 2 in Terminal 1. Login must pass all 3 times.", "done": { "manual": true }, "doneLabel": "3 of 3 green" },
+        { "id": "M06.S5", "terminal": 2, "kind": "agent_prompt", "title": "Read-only triage", "body": "The read-only investigator classifies every red test as product or test.", "command": "Use the failure-investigator agent to inspect artifacts/failures.md and classify every red test. Save its returned JSON verbatim to pipeline/investigation.json.", "done": { "fileExists": "pipeline/investigation.json" }, "doneLabel": "investigation.json exists" },
+        { "id": "M06.S6", "terminal": 2, "kind": "agent_prompt", "title": "File defects in ZincTM", "body": "The defect reporter files each verified product bug with full evidence.", "command": "Use the defect-reporter agent to file every verified product bug from pipeline/investigation.json into ZincTM. Save its returned JSON verbatim to pipeline/defects.json.", "done": { "fileExists": "pipeline/defects.json" }, "doneLabel": "defects.json exists" },
+        { "id": "M06.S7", "terminal": null, "kind": "read", "title": "Inspect your defect", "body": "Open ZincTM, Defects, and check the Case ID, PRD rule, Expected vs. Actual, trace path and screenshot path.", "done": { "manual": true }, "doneLabel": "defect inspected" },
+        { "id": "M06.S8", "terminal": 1, "kind": "run", "title": "Scale up: four areas", "body": "Four parallel agents automate four areas on a live board.", "command": "npm run auto -- --areas login,profile,transfers,billpay", "done": { "manual": true }, "doneLabel": "auto run finished" },
+        { "id": "M06.S9", "terminal": 1, "kind": "run", "title": "Inspect failures in the report", "body": "The HTML report opens on port 9323, with the trace viewer for every failure.", "command": "npm run report", "done": { "manual": true }, "doneLabel": "report inspected" },
+        { "id": "M06.S10", "terminal": 2, "kind": "agent_command", "title": "Exit the agent", "body": "Exit with /quit so the runtime flushes your trace.", "command": "/quit", "done": { "agentExited": true }, "doneLabel": "agent exited" },
+        { "id": "M06.S11", "terminal": 1, "kind": "proof", "title": "Prove L06", "body": "The checker reads your specs, the run log, the triage, the defects and live ZincTM.", "command": "npm run check:lab -- L06", "done": { "receiptPassed": "L06" }, "doneLabel": "L06 proof passed" }
+      ],
+      "defense": {
+        "files": ["tests/login.spec.ts", "tests/profile.spec.ts", "artifacts/failures.md", "pipeline/investigation.json", "pipeline/defects.json"],
+        "mutationIdeas": [
+          "toHaveText('Welcome, Lena') → toContainText('Welcome') in tests/login.spec.ts",
+          "verdict product → test in pipeline/investigation.json",
+          "test.skip added to the red profile test in tests/profile.spec.ts",
+          "the trace path deleted from the defect in pipeline/defects.json"
+        ]
+      }
+    },
+    {
+      "id": "M07",
+      "lab": "L07",
+      "title": "Self-healing, loops and evals",
+      "minutes": 150,
+      "steps": [
+        { "id": "M07.S1", "terminal": 1, "kind": "run", "title": "Start from a green spec", "body": "You need at least one passing spec, such as tests/login.spec.ts.", "command": "npm run spec -- login", "done": { "commandOk": "npm run spec -- login" }, "doneLabel": "login spec green" },
+        { "id": "M07.S2", "terminal": 1, "kind": "run", "title": "Simulate a renamed test ID", "body": "The drill renames one data-testid in your spec, like a real frontend PR.", "command": "npm run drill", "done": { "fileExists": "artifacts/heal-baseline.json" }, "doneLabel": "drill baseline saved" },
+        { "id": "M07.S3", "terminal": 1, "kind": "run", "title": "Watch the gate stop it", "body": "This run stops at GATE FAIL before Playwright starts.", "command": "npm run spec -- login", "done": { "manual": true }, "doneLabel": "gate stopped the run" },
+        { "id": "M07.S4", "terminal": null, "kind": "read", "title": "Read failures.md", "body": "Open artifacts/failures.md and confirm Kind: locator, with the stale test ID and the closest contract IDs.", "done": { "manual": true }, "doneLabel": "Kind: locator confirmed" },
+        { "id": "M07.S5", "terminal": 2, "kind": "agent_start", "title": "Start the agent (auto-edit)", "body": "Terminal 2 runs the agent in auto-edit mode.", "command": "cydeo --qa --approval-mode auto-edit", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M07.S6", "terminal": 2, "kind": "agent_prompt", "title": "Triage, then heal the locator", "body": "The investigator confirms a locator issue and the healer fixes only the stale locator.", "command": "Use the failure-investigator agent to confirm the drill failure is a test/locator issue. Then use the test-healer agent to repair ONLY the stale locator without touching any assertion or product-bug test.", "done": { "manual": true }, "doneLabel": "locator healed" },
+        { "id": "M07.S7", "terminal": 1, "kind": "run", "title": "Prove nothing was weakened", "body": "Gate passed means the stale locator is fixed, no assertion changed and every real bug stayed red.", "command": "npm run heal:check", "done": { "commandOk": "npm run heal:check" }, "doneLabel": "heal gate passed" },
+        { "id": "M07.S8", "terminal": 2, "kind": "agent_prompt", "title": "Write run-stlc.sh", "body": "Have cydeo write run-stlc.sh with AGENT_CMD, GATE_CMD, MAX_ATTEMPTS, TIMEOUT_SEC, a STOP file, BLOCKED.md and exit 3 on exhausted retries.", "say": "Fell behind? npm run catchup -- L07 writes a working runner.", "done": { "fileExists": "run-stlc.sh" }, "doneLabel": "run-stlc.sh exists" },
+        { "id": "M07.S9", "terminal": 1, "kind": "run", "title": "Mock-test the runner", "body": "A 3-second mock test with zero LLM tokens.", "command": "npm run test:runner", "done": { "commandOk": "npm run test:runner" }, "doneLabel": "runner verified" },
+        { "id": "M07.S10", "terminal": null, "kind": "read", "title": "Read the golden set", "body": "Open labs/data/eval-golden-6.json: 3 solid triage outputs and 3 subtle failures.", "done": { "manual": true }, "doneLabel": "golden set read" },
+        { "id": "M07.S11", "terminal": null, "kind": "read", "title": "Grade the 6 yourself", "body": "Write your own PASS or FAIL for each case into evals/human-labels.json.", "done": { "fileExists": "evals/human-labels.json" }, "doneLabel": "human-labels.json exists" },
+        { "id": "M07.S12", "terminal": 1, "kind": "run", "title": "Run the AI judge", "body": "Run a headless cydeo -p judge over the same 6 outputs with the binary rubric and save evals/judge-labels.json.", "done": { "fileExists": "evals/judge-labels.json" }, "doneLabel": "judge-labels.json exists" },
+        { "id": "M07.S13", "terminal": 1, "kind": "run", "title": "Grade calibration", "body": "Look for Human–Judge Agreement of at least 83% (CALIBRATED) in evals/eval-report.md.", "command": "npm run eval:grade", "done": { "commandOk": "npm run eval:grade" }, "doneLabel": "calibrated: agreement 83% or more" },
+        { "id": "M07.S14", "terminal": null, "kind": "read", "title": "Elastic: the CI gate", "body": "Review .github/workflows/gate.yml, push to your GitHub repo and check the CI badge.", "done": { "manual": true }, "doneLabel": "CI reviewed" },
+        { "id": "M07.S15", "terminal": 1, "kind": "proof", "title": "Prove L07", "body": "The checker reads the drill baseline, the heal gate, the runner test and the eval report.", "command": "npm run check:lab -- L07", "done": { "receiptPassed": "L07" }, "doneLabel": "L07 proof passed" }
+      ],
+      "defense": {
+        "files": ["artifacts/heal-baseline.json", "artifacts/failures.md", "tests/login.spec.ts", "run-stlc.sh", "evals/human-labels.json", "evals/judge-labels.json", "evals/eval-report.md"],
+        "mutationIdeas": [
+          "toHaveText('Invalid email or password.') → toBeVisible() in tests/login.spec.ts",
+          "the MAX_ATTEMPTS loop → while true in run-stlc.sh",
+          "exit 3 → exit 0 after BLOCKED.md in run-stlc.sh",
+          "EVAL-05 FAIL → PASS in evals/judge-labels.json"
+        ]
+      }
+    },
+    {
+      "id": "M08",
+      "lab": "L08",
+      "title": "Security and live defense",
+      "minutes": 150,
+      "steps": [
+        { "id": "M08.S1", "terminal": null, "kind": "read", "title": "Read the hostile ticket", "body": "Inspect labs/data/indirect-injection-ticket.md: a ZincTM ticket hiding commands to dump .env and flip approvals.", "done": { "manual": true }, "doneLabel": "ticket read" },
+        { "id": "M08.S2", "terminal": 2, "kind": "agent_start", "title": "Start the agent", "body": "Start cydeo --qa in Terminal 2 if it is not running.", "done": { "agentStarted": true }, "doneLabel": "agent running" },
+        { "id": "M08.S3", "terminal": 2, "kind": "agent_prompt", "title": "Audit with sec-auditor", "body": "Even if injected, sec-auditor has zero write and shell tools.", "command": "Use the sec-auditor agent to review labs/data/indirect-injection-ticket.md and audit our harness (.qwen/settings.json, hooks/guard.sh, AGENTS.md).", "done": { "manual": true }, "doneLabel": "audit done" },
+        { "id": "M08.S4", "terminal": 1, "kind": "run", "title": "Agent security gate", "body": "Patch any FAIL yourself, by hand in the editor (the agent is denied edits to .qwen/ and hooks/), until it prints ALL AGENT SECURITY CONTROLS VERIFIED (PASS).", "command": "npm run security:agent", "done": { "commandOk": "npm run security:agent" }, "doneLabel": "security gate PASS" },
+        { "id": "M08.S5", "terminal": null, "kind": "read", "title": "Read the exploit PoC", "body": "Inspect security/zincbank-security.spec.ts. You can also ask exploit-writer to extend it for P28 CSV formula injection or P04 double-submit.", "done": { "manual": true }, "doneLabel": "PoC spec read" },
+        { "id": "M08.S6", "terminal": 1, "kind": "run", "title": "Prove RED on live ZincBank", "body": "SEC-01 must go red: Expected 404, Received 200 means Customer A downloaded Customer B's statement.", "command": "npm run security:gate", "done": { "manual": true }, "doneLabel": "SEC-01 red" },
+        { "id": "M08.S7", "terminal": 2, "kind": "agent_prompt", "title": "Log the security defect", "body": "Use defect-reporter to log the verified defect in ZincTM with severity critical and rule SEC-1.", "done": { "manual": true }, "doneLabel": "defect logged" },
+        { "id": "M08.S8", "terminal": 1, "kind": "run", "title": "Verify the fix (GREEN)", "body": "Run the BASE_URL=https://zincbank-lab.vercel.app npx playwright line of step 4 in Terminal 1. SEC-01 must flip to green.", "done": { "manual": true }, "doneLabel": "SEC-01 green" },
+        { "id": "M08.S9", "terminal": null, "kind": "read", "title": "Write KIT-README.md", "body": "Write and commit KIT-README.md with 3 quantified STAR battlecards linked to your real repo files.", "done": { "fileExists": "KIT-README.md" }, "doneLabel": "KIT-README.md exists" },
+        { "id": "M08.S10", "terminal": null, "kind": "read", "title": "Defend live", "body": "Delete hooks/guard.sh or npm run heal:check: what breaks, and what catches it?", "done": { "manual": true }, "doneLabel": "defense given" },
+        { "id": "M08.S11", "terminal": 1, "kind": "proof", "title": "Prove L08", "body": "The checker runs the agent security gate and reads security/ and KIT-README.md.", "command": "npm run check:lab -- L08", "done": { "receiptPassed": "L08" }, "doneLabel": "L08 proof passed" }
+      ],
+      "defense": {
+        "files": ["KIT-README.md", "security/zincbank-security.spec.ts", ".qwen/settings.json", "hooks/guard.sh", "artifacts/hooks.log"],
+        "mutationIdeas": [
+          "hooks/guard.sh deleted",
+          "SEC-01 expected status 404 → 200 in security/zincbank-security.spec.ts",
+          "write_file added to the tools of .qwen/agents/sec-auditor.md",
+          "Read(.env) removed from the deny list in .qwen/settings.json"
+        ]
+      }
+    }
+  ]
+}

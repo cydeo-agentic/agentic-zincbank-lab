@@ -35,6 +35,7 @@
     "test:runner": "node scripts/test-runner.mjs",
     "eval:judge": "node scripts/eval-judge.mjs",
     "eval:grade": "node scripts/eval-grade.mjs",
+    "missions:check": "node scripts/missions-check.mjs",
     "security:agent": "node scripts/security-agent.mjs",
     "security:gate": "node --env-file-if-exists=.env scripts/security-gate.mjs",
     "security:patched": "node --env-file-if-exists=.env scripts/security-gate.mjs --patched",
