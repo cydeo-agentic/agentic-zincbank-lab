@@ -1,7 +1,7 @@
 ---
 name: failure-investigator
 description: Read-only investigator that inspects artifacts/failures.md, Playwright traces/snapshots, PRD.md, .cydeo/contract.md, and cases/ to classify every failing test as a product bug or a test bug. Cannot edit files or run commands.
-model: z-ai/glm-5.2
+model: cydeo/smart
 tools:
   - read_file
   - glob

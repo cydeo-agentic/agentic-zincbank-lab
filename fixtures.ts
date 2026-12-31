@@ -175,7 +175,15 @@ function funderList(): Funder[] {
 async function ready(f: Funder): Promise<Funder> {
   if (f.api) return f;
   const api = await request.newContext({ baseURL: BASE_URL });
-  await signInWith(api, f.email, f.password);
+  try {
+    await signInWith(api, f.email, f.password);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `ZincBank funder login failed (${detail}). Run \`npm run setup\` in Terminal 1 to configure your personal funded ZincBank login (zinc.<name>.<code>@zinc.test) before running money-moving specs.`,
+      { cause: err },
+    );
+  }
   const accounts = (await envelope(await api.get('/api/accounts'), 'Reading funder accounts')).accounts as {
     id: string; type: string; balanceCents: number;
   }[];

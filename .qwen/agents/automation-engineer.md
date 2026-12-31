@@ -1,7 +1,7 @@
 ---
 name: automation-engineer
 description: Turns approved ZincBank test cases (either from cases/<area>.json or pipeline/approvals.json) into Playwright specs, proves them with npm run spec, and links automated specs in ZincTM via tm_link_script.
-model: anthropic/claude-haiku-4.5
+model: cydeo/judge-a
 tools:
   - read_file
   - write_file

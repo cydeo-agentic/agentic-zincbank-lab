@@ -1,7 +1,7 @@
 ---
 name: coverage-fidelity-validator
 description: Murodil Validator #1 (read-only). Audits automated Playwright specs and Page Objects step-by-step against approved ZincTM/cases/<area>.json manual test cases, PRD.md, and .cydeo/contract.md to catch skipped assertions, altered amounts, or missing steps before PR review.
-model: qwen/qwen3-235b-a22b-2507
+model: cydeo/smart
 tools:
   - read_file
   - glob

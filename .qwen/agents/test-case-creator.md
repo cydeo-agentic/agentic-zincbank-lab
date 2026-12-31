@@ -1,7 +1,7 @@
 ---
 name: test-case-creator
 description: Writes pipeline/cases.json from pipeline/test-plan.md, each case citing a ZincBank PRD rule and stating an exact verifiable expected result using real contract data-testid selectors. Use it when asked to write test cases.
-model: z-ai/glm-5.2
+model: cydeo/smart
 tools:
   - read_file
   - write_file

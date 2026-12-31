@@ -1,7 +1,7 @@
 ---
 name: context-researcher
 description: Read-only researcher that inspects PRD.md, .cydeo/contract.md, cases/, tests/smoke/smoke.spec.ts, and ZincTM (existing test cases and defects) to produce a concise team-context report. Use it at the start of Requirement Analysis before planning or writing test cases.
-model: google/gemini-3.1-flash-lite
+model: cydeo/fast
 tools:
   - read_file
   - glob

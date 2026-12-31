@@ -13,6 +13,16 @@ export const qwenDir = () => process.env.CYDEO_QWEN_DIR ?? join(realHome(), '.cy
 export const projectsDir = () => process.env.CYDEO_QWEN_PROJECTS ?? join(qwenDir(), 'projects');
 export const projectSlug = (cwd) => cwd.replace(/[\\/:]/g, '-');
 
+/** Resolve Qwen's project directory for `cwd`, matching case-insensitively on Windows drive letters (`C--` vs `c--`). */
+function resolveProjectDir(cwd) {
+  const base = projectsDir();
+  const exact = join(base, projectSlug(cwd));
+  if (existsSync(exact) || !existsSync(base)) return exact;
+  const targetLower = projectSlug(cwd).toLowerCase();
+  const hit = readdirSync(base).find((name) => name.toLowerCase() === targetLower);
+  return hit ? join(base, hit) : exact;
+}
+
 const readLines = (file) => readFileSync(file, 'utf8').split('\n').filter((l) => l.trim());
 const parse = (line) => { try { return JSON.parse(line); } catch { return null; } };
 
@@ -66,7 +76,7 @@ function readRecording(file, cwd) {
 
 /** Subagent runs recorded for one parent session, oldest first: { name, agentId, file, start, end, calls }. */
 export function subagentRuns(sessionId, cwd = process.cwd()) {
-  const dir = join(projectsDir(), projectSlug(cwd), 'subagents', sessionId);
+  const dir = join(resolveProjectDir(cwd), 'subagents', sessionId);
   if (!existsSync(dir)) return [];
   const runs = [];
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.jsonl'))) {
@@ -83,7 +93,7 @@ export function subagentRuns(sessionId, cwd = process.cwd()) {
 
 /** Sessions the agent ran in `cwd`, oldest first: { id, file, start, end, calls, subagents, usage }. */
 export function agentSessions(cwd = process.cwd()) {
-  const dir = join(projectsDir(), projectSlug(cwd), 'chats');
+  const dir = join(resolveProjectDir(cwd), 'chats');
   if (!existsSync(dir)) return [];
   const usage = usageBySession();
   const sessions = [];

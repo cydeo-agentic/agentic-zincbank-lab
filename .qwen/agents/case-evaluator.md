@@ -1,7 +1,7 @@
 ---
 name: case-evaluator
 description: Adversarial cross-model checker that audits every test case in pipeline/cases.json against PRD.md and .cydeo/contract.md and writes pipeline/evaluation.json. Use it to judge test cases with fresh eyes.
-model: anthropic/claude-haiku-4.5
+model: cydeo/judge-a
 tools:
   - read_file
   - write_file

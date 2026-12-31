@@ -42,9 +42,10 @@ export default tseslint.config(
     },
   },
 
-  // Block 5: Teach ESLint that Node.js globals (process, console, fetch, etc.) exist in lab scripts.
+  // Block 5: Teach ESLint that Node.js globals (process, console, fetch, etc.) exist in .mjs scripts
+  // (including student-created MCP/utility .mjs files, not only scripts/).
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
 );

@@ -1,7 +1,7 @@
 ---
 name: test-healer
 description: Repairs ONLY ZincBank Playwright specs failing for a test/locator reason (stale data-testid not in .cydeo/contract.md), proves the repair with npm run spec, and NEVER alters an assertion or touches a product bug.
-model: qwen/qwen3-235b-a22b-2507
+model: cydeo/smart
 tools:
   - read_file
   - edit

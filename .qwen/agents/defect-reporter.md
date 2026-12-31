@@ -1,7 +1,7 @@
 ---
 name: defect-reporter
 description: Files verified ZincBank product bugs from pipeline/investigation.json into ZincTM using tm_file_defect, linked to the failing test case and carrying exact expected/actual values, PRD rule, and trace/screenshot evidence.
-model: google/gemini-3.1-flash-lite
+model: cydeo/fast
 tools:
   - read_file
   - mcp__zinctm__tm_whoami

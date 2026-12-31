@@ -1,7 +1,7 @@
 ---
 name: publisher
 description: Publishes ONLY human-approved test cases from pipeline/approvals.json and pipeline/cases.json to ZincTM via tm_create_test_case. Never publishes rejected or undecided cases.
-model: google/gemini-3.1-flash-lite
+model: cydeo/fast
 tools:
   - read_file
   - mcp__zinctm__tm_whoami
